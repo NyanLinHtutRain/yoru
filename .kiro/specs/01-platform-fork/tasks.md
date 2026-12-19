@@ -33,7 +33,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: none (repo decided in D17)
   - _Requirements: 01-5_
 
-- [ ] 2. Import Code-OSS at the pinned tag
+- [x] 2. Import Code-OSS at the pinned tag
   - Branch `chore/import-code-oss`.
   - Add `microsoft/vscode` as remote `upstream-src`. Create branch `upstream` at the pinned tag (OQ-18), with full history, and push it. `upstream` is never edited by hand.
   - Merge `upstream` into the baseline with `--allow-unrelated-histories`. Keep YORU's `README.md` and `AGENTS.md` at the root (upstream also has both); register both in `docs/DEVELOPMENT.md`. Keep upstream's `LICENSE.txt` and `ThirdPartyNotices.txt` untouched.
@@ -44,7 +44,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
 
 - [ ] 3. Prove the unmodified baseline builds and runs
   - Branch `docs/dev-setup`.
-  - Install the Node version from `.nvmrc` with nvm, run `npm ci`, compile, and launch with `scripts/code.sh`. Change no code.
+  - Install the Node version from `.nvmrc` with nvm and the package manager upstream pins (pnpm, per its `package.json`), install dependencies, compile, and launch with `scripts/code.sh`. Change no code.
   - Write the exact commands, times and the macOS prerequisites (Xcode Command Line Tools, Python) into `docs/DEVELOPMENT.md`.
   - Verify: Code-OSS opens a folder and a file on this Mac.
   - depends: 2
@@ -52,7 +52,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
 
 - [ ] 4. Add YORU's CI and quiet the upstream workflows
   - Branch `ci/yoru-checks`.
-  - New `.github/workflows/yoru-ci.yml` on a macOS Apple Silicon runner: `npm ci`, compile, lint, layers check, hygiene. It adds no edits to upstream files.
+  - New `.github/workflows/yoru-ci.yml` on a macOS Apple Silicon runner: dependency install (pnpm), compile, lint, layers check, hygiene. It adds no edits to upstream files.
   - Disable the upstream workflows with `gh workflow disable` instead of deleting files, so upstream merges stay clean. List the disabled workflows in `docs/DEVELOPMENT.md`.
   - Make the YORU check required on `main`.
   - Verify: the PR shows the check running and passing.
