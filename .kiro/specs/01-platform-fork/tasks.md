@@ -53,7 +53,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
 - [ ] 4. Add YORU's CI and quiet the upstream workflows
   - Branch `ci/yoru-checks`.
   - New `.github/workflows/yoru-ci.yml` on a macOS Apple Silicon runner: dependency install (pnpm), compile, lint, layers check, hygiene. It adds no edits to upstream files.
-  - Disable the upstream workflows with `gh workflow disable` instead of deleting files, so upstream merges stay clean. List the disabled workflows in `docs/DEVELOPMENT.md`.
+  - Upstream workflows were already disabled with `gh workflow disable` during task 2 (no file edits, so upstream merges stay clean), and the Dependabot config was deleted; check that no new upstream workflow is active and list any in `docs/DEVELOPMENT.md`.
   - Make the YORU check required on `main`.
   - Verify: the PR shows the check running and passing.
   - depends: 3
