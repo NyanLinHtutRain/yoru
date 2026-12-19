@@ -28,6 +28,26 @@ YORU is built with the workflow it productises:
 - one task per worktree and branch, started through the orchestration scripts;
 - quick local checks, an independent review, PR, CI, and the merge rules from the global AGENTS.md.
 
+## Build and run from source (macOS, Apple Silicon)
+Checked on 2026-12-20 on an unmodified Code-OSS 1.150.0 (spec 01 task 3).
+
+Prerequisites: Xcode Command Line Tools (`xcode-select --install`), Python 3 (3.9.6 was enough), Node 24.22.3 from `.nvmrc`, and pnpm 12.16.0, which upstream pins in `package.json` and which Corepack downloads on first use.
+
+```sh
+nvm install 24.22.3 && nvm use 24.22.3
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0   # without it the first pnpm call waits for a prompt
+corepack enable
+pnpm install            # about 1.5 minutes
+pnpm run compile        # about 3 minutes
+./scripts/code.sh       # first run downloads Electron and the built-in extensions
+```
+- Do not use `npm`; upstream's preinstall script refuses it.
+- To keep a test run away from your own VS Code or YORU settings, add `--user-data-dir <dir> --extensions-dir <dir>` to `./scripts/code.sh`, for example under `/tmp`.
+- Disk: `node_modules` 3.0 GB, `out` 670 MB, `.build` 307 MB; about 5.4 GB for the whole checkout.
+- `pnpm run compile` also compiles `extensions/copilot`, the GitHub Copilot Chat extension that ships in upstream's tree. It creates `.claude/` symlinks inside the checkout only (ignored by git); it does not touch `~/.claude`.
+- What a stock launch shows: the Explorer, editor, a Copilot Chat panel with "Sign In" (see OQ-19), and about three harmless `agentHost` errors in the terminal output.
+- Result: the unmodified build opened a folder and a file. Nothing was edited to make it work.
+
 ## Platforms
 macOS (Apple Silicon) first. Windows and Linux after the beta.
 
