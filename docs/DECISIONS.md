@@ -1,0 +1,55 @@
+# Decisions
+
+Settled by the owner. Read before reopening a question.
+
+## D1: Build on a Code-OSS fork (2026-12-15)
+YORU is a fork of Code-OSS, not an extension and not a new app. Users get every IDE feature for free, and the fork can change the workbench layout, which extensions cannot (they are sandboxed). Cost: monthly upstream merges, kept small by rule 2 in AGENTS.md.
+
+## D2: No reverse engineering of Kiro (2026-12-15)
+Kiro is closed source. YORU learns from Kiro's public documentation and from using it, and implements its own version. Spec files stay compatible with Kiro's folder layout (`.kiro/specs/<name>/requirements.md`, `design.md`, `tasks.md`) so users can move between the two.
+
+## D3: Agents grid layout rule (2026-12-15)
+Running agents in a window decide the layout: 1 full, 2 side by side, 3 as two on top and one below, 4 as 2x2. A window holds at most four. The fifth opens a new window with the same rules.
+
+## D4: Mahogany chrome, standard code colors (2026-12-15)
+YORU's own UI is mahogany. Syntax, diff, git and diagnostic colors stay standard VS Code.
+
+## D5: Two ways to pay for models (2026-12-15)
+Each agent uses either the user's own login or keys (free to YORU), or YORU credits through the YORU gateway (YORU's revenue). Free quotas and personal subscriptions are never resold; credits cover paid API usage only.
+
+## D6: Unattended, with risk-aware merging (2026-12-15)
+Tasks go from spec to merged PR without a human, except when a change touches database migrations, auth or permissions, payments or money, deploy or infra config, or deletes data. Those are labelled `needs-review` and wait.
+
+## D8: A built-in harness (2026-12-18, approved 2026-12-19)
+YORU gets its own harness, YORU Agent, based on bundled OpenCode, with harness profiles modelled on the eight harness parts named by Harness² (google-research/harness2, used as a reference only). Approved as spec 07. See docs/HARNESS.md.
+
+## D7: Engine separate from the UI (2026-12-15)
+Agent work runs in a local engine service, so tasks survive closed windows and the engine can later run headless.
+
+## D9: Specs 01 to 07 approved for building (2026-12-19)
+The owner moved the project from planning to building. Work goes phase by phase in the order in `.kiro/specs/README.md`. `tasks.md` is written one spec at a time and approved before any task starts. Phase 0 (spec 01) is first.
+
+## D10: YORU is fully open source (2026-12-19, OQ-08)
+All of YORU is open source. The license is not chosen yet (OQ-21). Open-source code under compatible licenses (Void, OpenCode, Harness²) may be used with its notices kept.
+
+## D11: Placeholder logo now (2026-12-19, OQ-02)
+YORU uses a generated placeholder icon until a logo exists. The palette stays at the proposed tokens in `docs/DESIGN-SYSTEM.md` until a designer finalises it.
+
+## D12: Engine lives in the fork repo (2026-12-19, OQ-03)
+The owner left this to the agent: do what other open-source Code-OSS forks do. The engine is a package inside the fork repo, started by the app, and written so it can later be split into its own repo and run headless.
+
+## D13: Freed cells refill first (2026-12-19, OQ-06)
+A new agent goes to the first window with a free cell. A new window opens only when every existing window has four agents.
+
+## D14: One orchestrator chat for all windows (2026-12-19, OQ-07)
+There is one orchestrator conversation. Every window shows the same chat, including windows opened for the fifth agent and later.
+
+## D15: GitHub only in v1 (2026-12-19, OQ-09)
+Other git hosts come after v1.
+
+## D16: Harness learning loop is in v1 (2026-12-19, OQ-13)
+The learning loop ships in v1. It is built after phase 5 and still applies no edit without the owner's approval.
+
+## D17: Repository (2026-12-19, OQ-16)
+The fork lives in this repo, `NyanLinHtutRain/yoru` on GitHub, private until the license is chosen (OQ-21). Agents merge here only when the owner says so. The first commit goes straight to `main`, as the one exception to the no-commits-on-main rule, because a PR needs a base branch.
+
