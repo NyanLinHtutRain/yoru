@@ -13,6 +13,12 @@ Build stage, starting with phase 0. Commands are added here as the code that nee
 - Base: Code-OSS (`microsoft/vscode`, MIT). Pin a release, then merge each new upstream release on a fixed rhythm (monthly).
 - YORU code lives in `src/vs/yoru/` and `extensions/yoru-*`. Upstream files are touched only where a hook is unavoidable, and every such edit is listed in a table here, so merges stay predictable.
 - Product configuration (`product.json`): name, icons, Open VSX as the extension gallery, telemetry off by default.
+- Pinned base: Code-OSS tag **1.150.0** (OQ-18 default). The 1.151.0 merge is the rehearsal in spec 01 task 19. Node version: from `.nvmrc` (24.22.3). Upstream's package manager is pnpm (see its `package.json`); task 3 records the exact install and build commands.
+- Remotes: `origin` is `NyanLinHtutRain/yoru` (private). `upstream-src` is `https://github.com/microsoft/vscode.git`.
+- Branches: `upstream` holds the pristine upstream tag and is never edited by hand; it moves forward only to a newer upstream tag. `main` is YORU. Each upstream release is merged from `upstream` into a branch off `main`.
+- **Merge commits only** for PRs that import or merge `upstream` (not squash, not rebase). Squashing drops the upstream ancestry and every later merge conflicts again. Every other PR is squashed.
+- Keep upstream's `LICENSE.txt` and `ThirdPartyNotices.txt` untouched.
+- Upstream files at the repo root that agents may pick up: `.mcp.json` (an MCP server for upstream's component tests) and `.agents/` (upstream's skills). YORU's `AGENTS.md` replaces upstream's `AGENTS.md`. Decide what to do with the rest when YORU Agent is built.
 - Reference: the open-source Void editor, a Code-OSS fork, for build setup and product configuration (study only, under its license).
 
 ## Building YORU with agents
@@ -40,4 +46,6 @@ macOS (Apple Silicon) first. Windows and Linux after the beta.
 ## Upstream edits register
 | Upstream file | Why | Phase |
 |---|---|---|
-| (none yet) | | |
+| `README.md` | YORU's own README replaces upstream's. Upstream's version stays in the `upstream` branch. Expect a conflict on every upstream merge; keep ours. | 0 |
+| `AGENTS.md` | YORU's agent rules replace upstream's contributor guide. Keep ours on every merge. | 0 |
+| `.gitignore` | Upstream's file plus a YORU block at the end (`.env`, `.env.*`, `*.pem`, `*.key`, `.idea/`, `*.swp`). Re-append the block if a merge drops it. | 0 |
