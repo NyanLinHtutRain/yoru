@@ -2,7 +2,7 @@
 
 YORU is a spec-driven agentic IDE built on Code-OSS. It does everything a normal IDE does, and it runs AI coding agents safely without a human in the loop: from a spec, through parallel agents, CI and review, to a merged pull request.
 
-YORU is fully open source (the license is still to be chosen, OQ-21).
+YORU is fully open source under the MIT license. The code and docs written for YORU are covered by [LICENSE-YORU.txt](LICENSE-YORU.txt). The Code-OSS code they build on keeps its own MIT license in [LICENSE.txt](LICENSE.txt) and its notices in `ThirdPartyNotices.txt`.
 
 Status: specs 01 to 07 are approved for building. Phase 0 (the platform fork) comes first.
 
