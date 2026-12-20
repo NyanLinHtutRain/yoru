@@ -30,7 +30,7 @@ Agent work runs in a local engine service, so tasks survive closed windows and t
 The owner moved the project from planning to building. Work goes phase by phase in the order in `.kiro/specs/README.md`. `tasks.md` is written one spec at a time and approved before any task starts. Phase 0 (spec 01) is first.
 
 ## D10: YORU is fully open source (2026-12-19, OQ-08)
-All of YORU is open source. The license is not chosen yet (OQ-21). Open-source code under compatible licenses (Void, OpenCode, Harness²) may be used with its notices kept.
+All of YORU is open source. The license is MIT (D18). Open-source code under compatible licenses (Void, OpenCode, Harness²) may be used with its notices kept.
 
 ## D11: Placeholder logo now (2026-12-19, OQ-02)
 YORU uses a generated placeholder icon until a logo exists. The palette stays at the proposed tokens in `docs/DESIGN-SYSTEM.md` until a designer finalises it.
@@ -51,5 +51,8 @@ Other git hosts come after v1.
 The learning loop ships in v1. It is built after phase 5 and still applies no edit without the owner's approval.
 
 ## D17: Repository (2026-12-19, OQ-16)
-The fork lives in this repo, `NyanLinHtutRain/yoru` on GitHub, private until the license is chosen (OQ-21). Agents merge here only when the owner says so. The first commit goes straight to `main`, as the one exception to the no-commits-on-main rule, because a PR needs a base branch.
+The fork lives in this repo, `NyanLinHtutRain/yoru` on GitHub, private until the MIT license landed (D18); the owner then makes it public. Agents merge here only when the owner says so. The first commit goes straight to `main`, as the one exception to the no-commits-on-main rule, because a PR needs a base branch.
+
+## D18: MIT license, copyright Nyan Lin Htut Rain (2026-12-20, OQ-21)
+YORU's own code and docs are MIT, copyright (c) 2026 Nyan Lin Htut Rain, in `LICENSE-YORU.txt`, covering the engine and cloud code too. Upstream's `LICENSE.txt` (Microsoft, MIT) stays untouched. The repo goes public after this lands. During development the docs may stay public; the owner may trim some before announcing YORU, knowing git history keeps what was committed. Commits use `acidr37@gmail.com`.
 

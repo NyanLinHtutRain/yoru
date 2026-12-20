@@ -2,7 +2,7 @@
 
 ## Base
 - Fork `microsoft/vscode` at a pinned stable tag. Track upstream in a branch `upstream`; YORU's `main` merges it monthly.
-- License: Code-OSS is MIT. Keep its notices. YORU is fully open source (D10); its own license is not chosen yet (OQ-21).
+- License: Code-OSS is MIT. Keep its notices. YORU's own code is MIT (D18), in `LICENSE-YORU.txt`; upstream's `LICENSE.txt` stays untouched.
 
 ## Product configuration
 `product.json` sets:
