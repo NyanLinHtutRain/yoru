@@ -42,7 +42,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 1
   - _Requirements: 01-1, 01-5_
 
-- [ ] 3. Prove the unmodified baseline builds and runs
+- [x] 3. Prove the unmodified baseline builds and runs
   - Branch `docs/dev-setup`.
   - Install the Node version from `.nvmrc` with nvm and the package manager upstream pins (pnpm, per its `package.json`), install dependencies, compile, and launch with `scripts/code.sh`. Change no code.
   - Write the exact commands, times and the macOS prerequisites (Xcode Command Line Tools, Python) into `docs/DEVELOPMENT.md`.
