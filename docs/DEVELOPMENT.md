@@ -48,6 +48,11 @@ pnpm run compile        # about 3 minutes
 - What a stock launch shows: the Explorer, editor, a Copilot Chat panel with "Sign In" (see OQ-19), and about three harmless `agentHost` errors in the terminal output.
 - Result: the unmodified build opened a folder and a file. Nothing was edited to make it work.
 
+## CI and repository settings
+- `.github/workflows/yoru-ci.yml` ("YORU CI", job `checks`) runs on pull requests to `main`, on pushes to `main` and on demand, on a macOS Apple Silicon runner (free because the repo is public). It runs: type check of the build scripts, hygiene and oxlint (only files changed since the PR base on pull requests), `core-ci-pr` (compile), the layers check, the define-class-fields check, the `vscode.d.ts` check and the unit-test type check. `checks` is the required status check on `main`.
+- Upstream's own workflows are disabled (see the fork strategy above). It reuses upstream's `.github/actions/setup-pnpm` action without editing it.
+- Repository settings (not stored in files): public, MIT; secret scanning and push protection on; `main` needs a pull request (no approvals needed), blocks force pushes and deletion, and requires the `checks` status; `upstream` blocks force pushes and deletion; merged branches delete themselves.
+
 ## Platforms
 macOS (Apple Silicon) first. Windows and Linux after the beta.
 

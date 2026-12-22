@@ -1,0 +1,74 @@
+name: YORU CI
+
+# YORU's own checks. Upstream's workflows stay disabled (see docs/DEVELOPMENT.md): they need
+# Microsoft's runner pool. This file is new, so it is not an upstream edit.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: yoru-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The check name below ("checks") is the one required on main.
+  checks:
+    name: checks
+    runs-on: macos-latest # Apple Silicon. Free on public repositories.
+    timeout-minutes: 60
+    env:
+      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch the pull request base
+        if: env.PR_BASE_SHA != ''
+        run: git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" || echo "::warning::Could not fetch $PR_BASE_SHA; hygiene and oxlint will check every file."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Type check the build scripts
+        run: pnpm run typecheck
+        working-directory: build
+
+      - name: Hygiene and oxlint
+        run: |
+          if [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA" 2>/dev/null; then
+            pnpm exec npm-run-all2 -ls --continue-on-error "hygiene --changed-since $PR_BASE_SHA" "oxlint --changed-since $PR_BASE_SHA"
+          else
+            pnpm exec npm-run-all2 -ls --continue-on-error hygiene oxlint
+          fi
+
+      # Sequential on purpose: upstream runs these in parallel on 8-core runners. On the 3-core
+      # macOS runner the parallel run swaps memory and does not finish in an hour.
+      - name: Compile
+        run: pnpm run core-ci-pr
+      - name: Layers check
+        run: pnpm run valid-layers-check
+      - name: vscode.d.ts and unit-test type checks
+        run: |
+          pnpm run vscode-dts-compile-check
+          pnpm run typecheck-test-unit
+      - name: Define-class-fields check
+        run: pnpm run define-class-fields-check

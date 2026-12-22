@@ -50,7 +50,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 2
   - _Requirements: 01-1_
 
-- [ ] 4. Add YORU's CI and quiet the upstream workflows
+- [x] 4. Add YORU's CI and quiet the upstream workflows
   - Branch `ci/yoru-checks`.
   - New `.github/workflows/yoru-ci.yml` on a macOS Apple Silicon runner: dependency install (pnpm), compile, lint, layers check, hygiene. It adds no edits to upstream files.
   - Upstream workflows were already disabled with `gh workflow disable` during task 2 (no file edits, so upstream merges stay clean), and the Dependabot config was deleted; check that no new upstream workflow is active and list any in `docs/DEVELOPMENT.md`.

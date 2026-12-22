@@ -56,3 +56,14 @@ The fork lives in this repo, `NyanLinHtutRain/yoru` on GitHub, private until the
 ## D18: MIT license, copyright Nyan Lin Htut Rain (2026-12-20, OQ-21)
 YORU's own code and docs are MIT, copyright (c) 2026 Nyan Lin Htut Rain, in `LICENSE-YORU.txt`, covering the engine and cloud code too. Upstream's `LICENSE.txt` (Microsoft, MIT) stays untouched. The repo goes public after this lands. During development the docs may stay public; the owner may trim some before announcing YORU, knowing git history keeps what was committed. Commits use `acidr37@gmail.com`.
 
+## D19: Open questions the owner left to the agent (2026-12-20)
+The owner approved the documented defaults for these, so they are decided:
+- **OQ-15:** spec 07 uses only spec 05's policy merge and OpenCode translation, pulled forward into phase 1b. The rest of spec 05 stays in phase 4.
+- **OQ-17:** bundle id `com.yoru.ide`, URL protocol `yoru`, issues at `https://github.com/NyanLinHtutRain/yoru/issues`.
+- **OQ-18:** pin Code-OSS 1.150.0, then rehearse the upstream merge with 1.151.0 (spec 01 task 19). YORU ends phase 0 on 1.151.0.
+- **OQ-19:** remove `defaultChatAgent` (the built-in Copilot Chat) from `product.json`, because YORU has its own chat (spec 04).
+- **OQ-20:** PRs that import or merge upstream history use a merge commit; every other PR is squashed.
+
+## D20: Merge rights for spec 01 (2026-12-20)
+The owner allows the agent to merge spec 01 PRs when the required check passes. The owner reviews PRs for CI configuration (tasks 4 and 18) and for network behaviour (task 7) before they merge. Work runs in waves: tasks 5 to 11 and 12 to 15 go to `agy` through `agent-task`; tasks 4 and 16 to 19 are done by the orchestrating agent. The agent reports at the end of each wave, or at once on a failure.
+
