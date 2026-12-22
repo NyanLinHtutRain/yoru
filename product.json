@@ -37,7 +37,8 @@
 	"urlProtocol": "yoru",
 	"configurationDefaults": {
 		"telemetry.telemetryLevel": "off",
-		"chat.disableAIFeatures": true
+		"chat.disableAIFeatures": true,
+		"workbench.colorTheme": "YORU Dark"
 	},
 	"extensionsGallery": {
 		"serviceUrl": "https://open-vsx.org/vscode/gallery",
