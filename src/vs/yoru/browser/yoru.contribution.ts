@@ -6,6 +6,7 @@
 import { Disposable } from '../../base/common/lifecycle.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../workbench/common/contributions.js';
+import '../common/yoruColors.js';
 
 /**
  * Single workbench entry point for YORU. All YORU workbench contributions,

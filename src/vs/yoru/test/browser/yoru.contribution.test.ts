@@ -8,6 +8,7 @@ import { isDisposable } from '../../../base/common/lifecycle.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../base/test/common/utils.js';
 import { TestInstantiationService } from '../../../platform/instantiation/test/common/instantiationServiceMock.js';
 import { ILogService, NullLogService } from '../../../platform/log/common/log.js';
+import { getColorRegistry } from '../../../platform/theme/common/colorRegistry.js';
 import { YoruWorkbenchContribution } from '../../browser/yoru.contribution.js';
 
 suite('YoruWorkbenchContribution', () => {
@@ -38,5 +39,11 @@ suite('YoruWorkbenchContribution', () => {
 		assert.ok(isDisposable(contribution));
 		assert.deepStrictEqual(errorMessages, []);
 		assert.ok(traceMessages.some(message => message.includes('workbench contribution loaded')));
+	});
+
+	test('registers YORU color ids when the workbench entry point is loaded', () => {
+		const registeredIds = new Set(getColorRegistry().getColors().map(c => c.id));
+		assert.ok(registeredIds.has('yoru.brand'), 'Expected "yoru.brand" to be registered by yoru.contribution.ts');
+		assert.ok(registeredIds.has('yoru.agentState.running'), 'Expected "yoru.agentState.running" to be registered by yoru.contribution.ts');
 	});
 });
