@@ -10,7 +10,6 @@ import { isCancellationError, onUnexpectedError } from '../../../../base/common/
 import { StopWatch } from '../../../../base/common/stopwatch.js';
 import { URI } from '../../../../base/common/uri.js';
 import { isWindows, isMacintosh, isLinux } from '../../../../base/common/platform.js';
-import { assertDefined } from '../../../../base/common/types.js';
 import { FileAccess } from '../../../../base/common/network.js';
 import { ILayoutService } from '../../../../platform/layout/browser/layoutService.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
@@ -84,7 +83,6 @@ type SignInUiState =
 	/** The Copilot services a Microsoft account chooses from; `watch` runs since its sign-in began. */
 	| { readonly kind: 'copilotService'; readonly services: readonly IChatSetupCopilotService[]; readonly watch: StopWatch };
 
-assertDefined(product.defaultChatAgent, 'Onboarding requires a default chat agent product configuration.');
 const defaultChat = product.defaultChatAgent;
 
 /**
@@ -175,7 +173,7 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
 	}
 
 	show(): void {
-		if (this.overlay) {
+		if (this.overlay || !defaultChat) {
 			return;
 		}
 
