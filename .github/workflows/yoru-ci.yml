@@ -22,7 +22,10 @@ jobs:
   # The check name below ("checks") is the one required on main.
   checks:
     name: checks
-    runs-on: macos-latest # Apple Silicon. Free on public repositories.
+    # Linux, not macOS: GitHub often cannot give a macOS arm64 runner ("job was not acquired by
+    # Runner of type hosted"), which left red, empty runs on main. These checks give the same result
+    # on Linux. The macOS build and smoke test (spec 01 tasks 16 to 18) use a macOS runner.
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -64,6 +67,14 @@ jobs:
       - name: Setup pnpm
         if: steps.scope.outputs.full == 'true'
         uses: ./.github/actions/setup-pnpm
+
+      - name: Install system packages
+        if: steps.scope.outputs.full == 'true'
+        uses: ./.github/actions/install-linux-packages
+
+      - name: Install Electron headers
+        if: steps.scope.outputs.full == 'true'
+        run: pnpm run preinstall
 
       - name: Install dependencies
         if: steps.scope.outputs.full == 'true'
