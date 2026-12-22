@@ -139,7 +139,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 13
   - _Requirements: 01-3_
 
-- [ ] 15. Make YORU Dark the default and lock the standard colours
+- [x] 15. Make YORU Dark the default and lock the standard colours
   - Branch `feat/theme-default-and-test`.
   - Set `workbench.colorTheme` to YORU Dark through `configurationDefaults` in `product.json`.
   - Add a node test that resolves both themes with their includes and fails if any syntax, semantic, diff, git, diagnostic, terminal or selection colour differs from Dark Modern or Light Modern, or if a theme overrides a key outside the allowed chrome list.
