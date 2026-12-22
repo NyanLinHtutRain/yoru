@@ -58,6 +58,40 @@ pnpm run compile        # about 3 minutes
   | `ms-vscode.vscode-js-profile-table` | `1.0.11` | `https://github.com/microsoft/vscode-js-profile-visualizer` | MIT (repo `LICENSE` & VSIX `package.json`) | Yes (MIT) |
 - Because `extensionsGallery.serviceUrl` is set in `product.json`, `build/lib/builtInExtensions.ts` downloads these three VSIXs from Open VSX (instead of GitHub Releases) and verifies each download against its pinned `sha256` in `product.json`. All three pinned versions match Open VSX byte-for-byte. On future upstream merges, verify any bumped built-in extension version is published on Open VSX with the matching SHA-256 and retains an open-source licence that permits redistribution.
 
+## Branding assets and leftover upstream references
+Audited on Code-OSS 1.150.0 on 2026-12-22 (spec 01 task 8).
+
+### Placeholder icons (until OQ-02 is finalized)
+- `resources/darwin/code.icns`: generated placeholder macOS app icon (rounded mahogany tile `#C04000` to `#8E2E12` with plain letter `Y` in `#FFF4EE`, from `docs/DESIGN-SYSTEM.md`, packed with Apple `iconutil` at all standard 16 px to 1024 px `.iconset` resolutions). On macOS this single bundle icon drives the Dock, Finder, App Switcher, DMG volume icon, and the native **About YORU** dialog (`NSAlert` via Electron `dialog.showMessageBox`).
+- `src/vs/workbench/browser/media/code-icon.svg`: matching placeholder SVG for in-workbench surfaces (Welcome / Getting Started tab icon, banners, update tooltip, and custom titlebar).
+- Not replaced yet (kept untouched to minimize upstream binary diffs): non-macOS icons (`resources/win32/*`, `resources/linux/code.png`, `resources/server/*`), macOS document-type icons (`resources/darwin/*.icns` other than `code.icns`), and the empty-editor watermark SVGs (`src/vs/workbench/browser/parts/editor/media/letterpress-*.svg`). Revisit when the final logo (OQ-02) and Windows/Linux builds (phase 6) arrive.
+
+### Fixed via `product.json`
+- `licenseUrl` and `serverLicenseUrl` (used by **Help -> View License**) now point to `https://github.com/NyanLinHtutRain/yoru/blob/main/LICENSE-YORU.txt` (D18). `licenseFileName` stays `LICENSE.txt` so upstream's MIT license and `ThirdPartyNotices.txt` remain packaged in builds.
+- Other Help menu links (`documentationUrl`, `requestFeatureUrl`, `privacyStatementUrl`, `releaseNotesUrl`, `tipsAndTricksUrl`, `introductoryVideosUrl`, `youTubeUrl`, `newsletterSignupUrl`, `keyboardShortcutsUrl*`) remain unset in `product.json`, so Code-OSS omits those menu entries automatically.
+- `onboardingKeymaps` keeps `"label": "VS Code"` because it names the default VS Code keymap alongside Sublime Text, IntelliJ, Vim, Eclipse, and Notepad++.
+- Remaining Microsoft/GitHub network service entries in `product.json` (`defaultChatAgent`, `voiceWsUrl`, `webviewContentExternalBaseUrlTemplate`, `trustedExtensionAuthAccess`, `builtInExtensionsEnabledWithAutoUpdates`) are owned by spec 01 task 7.
+
+### Remaining upstream references (left untouched for now)
+To keep upstream merges small, hardcoded upstream strings and documentation links outside `product.json` were inventoried rather than patched:
+- **Leftover `"Code - OSS"` strings:**
+  - `src/vs/platform/product/common/product.ts` (`nameShort` / `nameLong` fallback `'Code - OSS Dev'`, used only when no `product.json` is loaded)
+  - `resources/server/manifest.json` (`"name": "Code - OSS"`) and `resources/win32/VisualElementsManifest.xml` (`ShortDisplayName="Code - OSS"`): non-macOS targets (phase 6)
+  - `cli/build.rs`, `cli/src/constants.rs`: Rust CLI fallbacks when build env vars are unset
+  - `extensions/terminal-suggest/src/completions/code.ts`: shell completion descriptions referencing Code - OSS
+  - `scripts/code.sh` (WSL dev block) and `.vscode/launch.json`: dev-only launch paths
+- **macOS packaging metadata in `build/`** (revisit in task 16 / phase 6):
+  - `build/lib/electron.ts`: `companyName: 'Microsoft Corporation'`, `copyright: 'Copyright (C) 2026 Microsoft. All rights reserved'`, `darwinHelpBookFolder` / `darwinHelpBookName: 'VS Code HelpBook'`, and `'VS Code workspace file'` document type label
+  - `build/darwin/create-dmg.ts`: DMG window title (`'VS Code'`)
+  - `build/darwin/sign.ts`: macOS privacy usage description strings (`'An application in Visual Studio Code wants to use ...'`)
+  - Non-macOS packaging files: `resources/linux/*`, `build/win32/code.iss`, `build/win32/i18n/*.isl`
+- **Hardcoded `"VS Code"` / `"Visual Studio Code"` localized UI strings (~350 strings across ~155 files in `src/vs/`):**
+  - Largest concentrations are in upstream chat/Copilot and agent-host code (`src/vs/workbench/contrib/chat/`, `src/vs/platform/agentHost/`, `src/vs/workbench/contrib/sessions/`, `src/vs/sessions/`), which YORU's own chat/orchestrator replaces in specs 03-04.
+  - Welcome/Getting Started and Onboarding copy (`src/vs/workbench/contrib/welcomeGettingStarted/`, `src/vs/workbench/contrib/welcomeOnboarding/`, `src/vs/workbench/contrib/welcomeWalkthrough/`).
+  - Core workbench settings descriptions, extension compatibility/restart errors, terminal, tasks, testing, MCP, issue reporter, and update prompts (`src/vs/platform/extensionManagement/`, `src/vs/workbench/contrib/extensions/`, `src/vs/workbench/contrib/terminal/`, `src/vs/workbench/contrib/tasks/`, `src/vs/workbench/contrib/issue/`, `src/vs/workbench/contrib/update/`).
+- **Hardcoded Microsoft / VS Code documentation links (~228 runtime links in `src/vs/workbench/` and `src/vs/platform/`):**
+  - Documentation and "Learn more" links pointing to `aka.ms`, `code.visualstudio.com`, `go.microsoft.com`, and `github.com/microsoft/vscode` across chat/Copilot (`contrib/chat`), Welcome/walkthroughs (`contrib/welcomeGettingStarted`, `contrib/welcomeWalkthrough`), settings descriptions (`platform/request`, `contrib/files`, `contrib/terminal`, `contrib/tasks`, `contrib/workspace`, `contrib/extensions`, `platform/telemetry`), and the extension-host loopback page (`src/vs/workbench/api/node/loopbackServer.ts`).
+
 ## CI and repository settings
 - `.github/workflows/yoru-ci.yml` ("YORU CI", job `checks`) runs on pull requests to `main`, on pushes to `main` and on demand, on a macOS Apple Silicon runner (free because the repo is public). It runs: type check of the build scripts, hygiene and oxlint (only files changed since the PR base on pull requests), `core-ci-pr` (compile), the layers check, the define-class-fields check, the `vscode.d.ts` check and the unit-test type check. `checks` is the required status check on `main`. A pull request that changes only `docs/`, `.kiro/`, `README.md`, `AGENTS.md` or `LICENSE-YORU.txt` skips the long steps and still reports success; pushes to `main` and manual runs always run everything and are never cancelled by a newer run. The job sets `GITHUB_TOKEN` for every step, because the compile step downloads built-in extensions from the GitHub API and fails with HTTP 403 (rate limit) without it. Measured on GitHub's 3-core runner: about 19 minutes (install 3.5, compile 8, layers 2.5, define-class-fields 5). The first version ran the steps in parallel and did not finish in 46 minutes.
 - Upstream's own workflows are disabled (see the fork strategy above). It reuses upstream's `.github/actions/setup-pnpm` action without editing it.
@@ -86,5 +120,7 @@ macOS (Apple Silicon) first. Windows and Linux after the beta.
 | `AGENTS.md` | YORU's agent rules replace upstream's contributor guide. Keep ours on every merge. | 0 |
 | `.github/dependabot.yml` | Deleted. GitHub cannot disable "Dependabot Updates" as a workflow; the config file is the only switch, and it opened dozens of dependency update runs on this repo. Re-delete after every upstream merge (expect a modify/delete conflict). | 0 |
 | `.gitignore` | Upstream's file plus a YORU block at the end (`.env`, `.env.*`, `*.pem`, `*.key`, `.idea/`, `*.swp`). Re-append the block if a merge drops it. | 0 |
-| `product.json` | YORU product identity (names, app/data folders, server/tunnel names, bundle/desktop/Windows IDs, URL protocol, issues URL), Open VSX `extensionsGallery` and `linkProtectionTrustedDomains` (later privacy defaults and theme default). Keep YORU's fields on upstream merges while taking upstream's structural additions. | 0 |
+| `product.json` | YORU product identity (names, app/data folders, server/tunnel names, bundle/desktop/Windows IDs, URL protocol, issues URL, `licenseUrl` / `serverLicenseUrl`), Open VSX `extensionsGallery` and `linkProtectionTrustedDomains` (later privacy defaults and theme default). Keep YORU's fields on upstream merges while taking upstream's structural additions. | 0 |
 | `build/hygiene.ts` | Allow `extensionsGallery` in `product.json` when all non-empty URLs point to Open VSX (`https://open-vsx.org/`), while still rejecting other gallery hosts. Keep this check on upstream merges. | 0 |
+| `resources/darwin/code.icns` | Replaced upstream binary with generated placeholder mahogany `Y` macOS app icon (colours from `docs/DESIGN-SYSTEM.md`; final logo is OQ-02). Drives Dock, Finder, native macOS About dialog, and DMG icon. Keep ours on upstream merges. | 0 |
+| `src/vs/workbench/browser/media/code-icon.svg` | Replaced upstream Code-OSS SVG with generated placeholder mahogany `Y` SVG for in-workbench surfaces (Welcome tab, banners, update tooltip, custom titlebar). Keep ours on upstream merges. | 0 |
