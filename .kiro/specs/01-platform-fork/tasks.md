@@ -116,7 +116,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 10
   - _Requirements: 01-5_
 
-- [ ] 12. Register YORU's colour ids
+- [x] 12. Register YORU's colour ids
   - Branch `feat/yoru-colors`.
   - In `src/vs/yoru/common/`, register with `registerColor` the chrome tokens from `docs/DESIGN-SYSTEM.md` (`yoru.brand`, `yoru.brandStrong`, `yoru.frame`, `yoru.surface`, `yoru.onBrand`, `yoru.focus`) and the agent state colours (running, waiting for CI, fixing, needs review, merged, failed, queued), with defaults for dark, light, high contrast dark and high contrast light, so YORU's own UI stays readable under any theme (01-3).
   - `docs/DESIGN-SYSTEM.md` gives hex values for the chrome tokens only. Hex values for the state colours are proposals, marked as such there, until a designer finalises them (OQ-02).
