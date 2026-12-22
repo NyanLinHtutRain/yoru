@@ -90,7 +90,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 5
   - _Requirements: 01-2_
 
-- [ ] 9. Create the YORU folder skeleton
+- [x] 9. Create the YORU folder skeleton
   - Branch `chore/yoru-skeleton`.
   - Create `src/vs/yoru/common`, `browser` and `electron-main`, and `extensions/yoru-theme` as an empty extension shell. Each folder gets a short README with its purpose and the layer rules that apply to it.
   - `extensions/yoru-specs` is not created now; it arrives with spec 04, because the build expects every extension folder to be complete.

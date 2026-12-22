@@ -1,0 +1,19 @@
+{
+  "name": "yoru-theme",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "yoru",
+  "license": "MIT",
+  "engines": {
+    "vscode": "*"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NyanLinHtutRain/yoru.git"
+  }
+}
