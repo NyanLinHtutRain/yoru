@@ -2035,6 +2035,7 @@ export default [
 						'vs/workbench/contrib/sessions/providers/*/~', // the sessions providers of editor windows (see IEditorWindowSessionsRuntime)
 						'vs/workbench/contrib/terminal/terminal.all.js',
 						'vs/sessions/sessions.core.main.js',
+						'vs/yoru/browser/yoru.contribution.js',
 					]
 				},
 				{
@@ -2378,6 +2379,20 @@ export default [
 							'when': 'hasBrowser',
 							'pattern': '@xterm/xterm'
 						} // node module allowed even in /browser/
+					]
+				},
+				{
+					'target': 'src/vs/yoru/~',
+					'restrictions': [
+						'vs/base/~',
+						'vs/base/parts/*/~',
+						'vs/platform/*/~',
+						'vs/editor/~',
+						'vs/editor/contrib/*/~',
+						'vs/workbench/~',
+						'vs/workbench/services/*/~',
+						'vs/workbench/contrib/*/~',
+						'vs/yoru/~',
 					]
 				},
 			]
@@ -3067,5 +3082,24 @@ export default [
 		rules: {
 			'local/code-no-new-javascript-files': 'error',
 		},
+	},
+	// YORU files carry YORU's own MIT copyright header (D18)
+	{
+		files: [
+			'src/vs/yoru/**/*',
+			'extensions/yoru-*/**/*',
+		],
+		rules: {
+			'header/header': [
+				2,
+				'block',
+				[
+					'---------------------------------------------------------------------------------------------',
+					' *  Copyright (c) 2026 Nyan Lin Htut Rain. All rights reserved.',
+					' *  Licensed under the MIT License. See LICENSE-YORU.txt in the project root for license information.',
+					' *--------------------------------------------------------------------------------------------'
+				]
+			]
+		}
 	},
 ];

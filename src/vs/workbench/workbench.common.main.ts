@@ -516,4 +516,7 @@ import './contrib/aiToolUsage/browser/aiToolUsage.contribution.js';
 // Opener
 import './contrib/opener/browser/opener.contribution.js';
 
+// YORU
+import '../yoru/browser/yoru.contribution.js';
+
 //#endregion

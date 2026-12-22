@@ -98,7 +98,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 4
   - _Requirements: 01-5_
 
-- [ ] 10. One entry point and the first test
+- [x] 10. One entry point and the first test
   - Branch `feat/yoru-entry-point`.
   - Add `src/vs/yoru/browser/yoru.contribution.ts`, a workbench contribution that does nothing visible yet, and one import line for it in the workbench main file. All later YORU workbench code hangs off this file.
   - Add the lint and layering rules YORU's folders need, if upstream's checks require them.
