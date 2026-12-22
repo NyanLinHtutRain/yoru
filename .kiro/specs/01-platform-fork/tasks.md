@@ -108,7 +108,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 9
   - _Requirements: 01-5_
 
-- [ ] 11. Check the upstream-edits register automatically
+- [x] 11. Check the upstream-edits register automatically
   - Branch `test/upstream-register-check`.
   - A node test under `src/vs/yoru/` lists files that differ between `main` and the `upstream` branch outside `src/vs/yoru/`, `extensions/yoru-*` and YORU docs, and fails when one is missing from the register in `docs/DEVELOPMENT.md`, or the register lists a file that is unchanged.
   - Run it in CI.
