@@ -76,3 +76,4 @@ macOS (Apple Silicon) first. Windows and Linux after the beta.
 | `AGENTS.md` | YORU's agent rules replace upstream's contributor guide. Keep ours on every merge. | 0 |
 | `.github/dependabot.yml` | Deleted. GitHub cannot disable "Dependabot Updates" as a workflow; the config file is the only switch, and it opened dozens of dependency update runs on this repo. Re-delete after every upstream merge (expect a modify/delete conflict). | 0 |
 | `.gitignore` | Upstream's file plus a YORU block at the end (`.env`, `.env.*`, `*.pem`, `*.key`, `.idea/`, `*.swp`). Re-append the block if a merge drops it. | 0 |
+| `product.json` | YORU product identity (names, app/data folders, server/tunnel names, bundle/desktop/Windows IDs, URL protocol, issues URL; later gallery, privacy defaults, and theme default). Keep YORU's identity fields on upstream merges while taking upstream's structural additions. | 0 |

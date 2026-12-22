@@ -59,7 +59,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 3
   - _Requirements: 01-5_
 
-- [ ] 5. Rename the product to YORU in `product.json`
+- [x] 5. Rename the product to YORU in `product.json`
   - Branch `feat/product-identity`.
   - Set `nameShort` and `nameLong` to YORU, `applicationName` to `yoru`, `dataFolderName` to `.yoru`, `sharedDataFolderName` to `.yoru-shared`, the server and tunnel names, `urlProtocol`, `darwinBundleIdentifier` (OQ-17), `reportIssueUrl`, and the Windows and Linux identity keys so they cannot collide with VS Code or Kiro.
   - Register `product.json` in `docs/DEVELOPMENT.md`.
