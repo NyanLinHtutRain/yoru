@@ -33,15 +33,31 @@ jobs:
         if: env.PR_BASE_SHA != ''
         run: git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" || echo "::warning::Could not fetch $PR_BASE_SHA; hygiene and oxlint will check every file."
 
+      # Pull requests that change only docs, specs and licence files skip the 20-minute checks,
+      # and the job still reports success so the required check is met. Pushes to main and manual
+      # runs always run everything.
+      - name: Decide what to run
+        id: scope
+        run: |
+          full=true
+          if [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA" 2>/dev/null; then
+            others=$(git diff --name-only "$PR_BASE_SHA" HEAD | grep -v -E '^(docs/|\.kiro/|README\.md$|AGENTS\.md$|LICENSE-YORU\.txt$)' || true)
+            if [ -z "$others" ]; then full=false; fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "Run the full checks: $full"
       - name: Setup Node.js
+        if: steps.scope.outputs.full == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
       - name: Setup pnpm
+        if: steps.scope.outputs.full == 'true'
         uses: ./.github/actions/setup-pnpm
 
       - name: Install dependencies
+        if: steps.scope.outputs.full == 'true'
         run: pnpm install --frozen-lockfile
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -49,10 +65,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Type check the build scripts
+        if: steps.scope.outputs.full == 'true'
         run: pnpm run typecheck
         working-directory: build
 
       - name: Hygiene and oxlint
+        if: steps.scope.outputs.full == 'true'
         run: |
           if [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA" 2>/dev/null; then
             pnpm exec npm-run-all2 -ls --continue-on-error "hygiene --changed-since $PR_BASE_SHA" "oxlint --changed-since $PR_BASE_SHA"
@@ -63,12 +81,16 @@ jobs:
       # Sequential on purpose: upstream runs these in parallel on 8-core runners. On the 3-core
       # macOS runner the parallel run swaps memory and does not finish in an hour.
       - name: Compile
+        if: steps.scope.outputs.full == 'true'
         run: pnpm run core-ci-pr
       - name: Layers check
+        if: steps.scope.outputs.full == 'true'
         run: pnpm run valid-layers-check
       - name: vscode.d.ts and unit-test type checks
+        if: steps.scope.outputs.full == 'true'
         run: |
           pnpm run vscode-dts-compile-check
           pnpm run typecheck-test-unit
       - name: Define-class-fields check
+        if: steps.scope.outputs.full == 'true'
         run: pnpm run define-class-fields-check
