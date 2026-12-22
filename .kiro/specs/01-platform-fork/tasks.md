@@ -132,7 +132,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 12
   - _Requirements: 01-3_
 
-- [ ] 14. YORU Light theme
+- [x] 14. YORU Light theme
   - Branch `feat/theme-yoru-light`.
   - `themes/yoru-light.json` including Light Modern, same key mapping with the Light tokens.
   - Verify: dev launch with the theme selected; screenshots attached.

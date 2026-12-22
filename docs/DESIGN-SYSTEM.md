@@ -18,7 +18,7 @@ Proposed palette; a designer finalises it (see OPEN-QUESTIONS, OQ-02). Registere
 | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | `#000000` | `#FFFFFF` | Text on brand color |
 | `yoru.focus` | `#E0693A` | `#C04000` | `#FF945E` | `#8F2A00` | Focus rings |
 
-Mapped onto VS Code chrome theme keys in `extensions/yoru-theme/themes/yoru-dark.json` (which includes `../../theme-defaults/themes/dark_modern.json`) and, in spec 01 task 14, `yoru-light.json` (which includes `../../theme-defaults/themes/light_modern.json`), plus YORU's own registered color IDs.
+Mapped onto VS Code chrome theme keys in `extensions/yoru-theme/themes/yoru-dark.json` (which includes `../../theme-defaults/themes/dark_modern.json`) and `extensions/yoru-theme/themes/yoru-light.json` (which includes `../../theme-defaults/themes/light_modern.json`), plus YORU's own registered color IDs.
 
 #### Chrome theme key mapping
 Both YORU Dark and YORU Light override only the VS Code chrome keys listed below (plus the 6 `yoru.*` chrome tokens and 7 `yoru.agentState.*` tokens). Every other workbench, editor, syntax, semantic, diff, git decoration, diagnostic, terminal, and selection color is inherited unchanged from VS Code's Dark Modern / Light Modern themes.

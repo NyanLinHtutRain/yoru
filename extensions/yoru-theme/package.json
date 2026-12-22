@@ -18,6 +18,12 @@
         "label": "%yoruDarkThemeLabel%",
         "uiTheme": "vs-dark",
         "path": "./themes/yoru-dark.json"
+      },
+      {
+        "id": "YORU Light",
+        "label": "%yoruLightThemeLabel%",
+        "uiTheme": "vs",
+        "path": "./themes/yoru-light.json"
       }
     ]
   },
