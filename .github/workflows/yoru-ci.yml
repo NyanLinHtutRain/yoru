@@ -54,6 +54,10 @@ jobs:
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "Run the full checks: $full"
+
+      - name: Fetch the upstream branch
+        if: steps.scope.outputs.full == 'true'
+        run: git fetch --no-tags --depth=1 origin +refs/heads/upstream:refs/remotes/origin/upstream
       - name: Setup Node.js
         if: steps.scope.outputs.full == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
