@@ -82,7 +82,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 5, OQ-19 answered
   - _Requirements: 01-6_
 
-- [ ] 8. Placeholder icon and leftover "Code - OSS" text
+- [x] 8. Placeholder icon and leftover "Code - OSS" text
   - Branch `feat/branding-assets`.
   - Generate a placeholder mahogany icon for macOS (the real logo is OQ-02) and replace the app icon and about-screen image. Register each replaced upstream resource.
   - Search the sources and resources for user-visible "Code - OSS", "VS Code" and Microsoft links; fix the ones product configuration can fix and list the rest in `docs/DEVELOPMENT.md`.
