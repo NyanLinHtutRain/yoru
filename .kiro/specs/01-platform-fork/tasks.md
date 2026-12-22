@@ -124,7 +124,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 10
   - _Requirements: 01-3_
 
-- [ ] 13. YORU Dark theme
+- [x] 13. YORU Dark theme
   - Branch `feat/theme-yoru-dark`.
   - In `extensions/yoru-theme`: `package.json` contributing the theme, and `themes/yoru-dark.json` that includes VS Code's Dark Modern and overrides only chrome keys (title bar, activity bar, status bar, buttons, focus, tabs, progress) plus YORU's colour ids, using the Dark tokens.
   - Add a table to `docs/DESIGN-SYSTEM.md` showing which theme key gets which token.

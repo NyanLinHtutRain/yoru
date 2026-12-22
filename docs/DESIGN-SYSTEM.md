@@ -18,7 +18,48 @@ Proposed palette; a designer finalises it (see OPEN-QUESTIONS, OQ-02). Registere
 | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | `#000000` | `#FFFFFF` | Text on brand color |
 | `yoru.focus` | `#E0693A` | `#C04000` | `#FF945E` | `#8F2A00` | Focus rings |
 
-Mapped onto VS Code theme keys such as `titleBar.*`, `activityBar.*`, `statusBar.*`, `button.*`, `focusBorder`, `tab.activeBorder`, `progressBar.background`, plus YORU's own keys for the agents grid.
+Mapped onto VS Code chrome theme keys in `extensions/yoru-theme/themes/yoru-dark.json` (which includes `../../theme-defaults/themes/dark_modern.json`) and, in spec 01 task 14, `yoru-light.json` (which includes `../../theme-defaults/themes/light_modern.json`), plus YORU's own registered color IDs.
+
+#### Chrome theme key mapping
+Both YORU Dark and YORU Light override only the VS Code chrome keys listed below (plus the 6 `yoru.*` chrome tokens and 7 `yoru.agentState.*` tokens). Every other workbench, editor, syntax, semantic, diff, git decoration, diagnostic, terminal, and selection color is inherited unchanged from VS Code's Dark Modern / Light Modern themes.
+
+| Surface | Theme key | Token | YORU Dark | YORU Light | Notes |
+|---|---|---|---|---|---|
+| Title bar | `titleBar.activeBackground` | `yoru.frame` | `#2A120C` | `#F3E9E2` | Active window title bar frame |
+| Title bar | `titleBar.inactiveBackground` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Inactive window title bar |
+| Activity bar | `activityBar.background` | `yoru.frame` | `#2A120C` | `#F3E9E2` | Side activity bar frame |
+| Activity bar | `activityBar.activeBorder` | `yoru.brand` | `#C04000` | `#A0360A` | Active view indicator bar |
+| Activity bar | `activityBarTop.activeBorder` | `yoru.brand` | `#C04000` | `#A0360A` | Active indicator when activity bar is at top/bottom |
+| Activity bar | `activityBarBadge.background` | `yoru.brand` | `#C04000` | `#A0360A` | Notification badge fill (also inherited by panel & extension remote badges) |
+| Activity bar | `activityBarBadge.foreground` | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | Notification badge text |
+| Side bar & panels | `sideBar.background` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Primary and secondary side bar panels behind the editor |
+| Side bar & panels | `sideBarSectionHeader.background` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Side bar collapsible section headers |
+| Side bar & panels | `panel.background` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Bottom panel behind the editor |
+| Side bar & panels | `panelTitle.activeBorder` | `yoru.brand` | `#C04000` | `#A0360A` | Active panel tab underline |
+| Status bar | `statusBar.background` | `yoru.frame` | `#2A120C` | `#F3E9E2` | Active workspace status bar frame |
+| Status bar | `statusBar.inactiveBackground` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Inactive window status bar |
+| Status bar | `statusBar.noFolderBackground` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Status bar when no folder is open |
+| Status bar | `statusBar.debuggingBackground` | `yoru.brand` | `#C04000` | `#A0360A` | Status bar while debugging |
+| Status bar | `statusBar.debuggingForeground` | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | Status bar text while debugging |
+| Status bar | `statusBar.focusBorder` | `yoru.focus` | `#E0693A` | `#C04000` | Status bar keyboard focus ring |
+| Status bar | `statusBarItem.focusBorder` | `yoru.focus` | `#E0693A` | `#C04000` | Status bar item keyboard focus ring |
+| Status bar | `statusBarItem.remoteBackground` | `yoru.brand` | `#C04000` | `#A0360A` | Remote indicator fill |
+| Status bar | `statusBarItem.remoteForeground` | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | Remote indicator text |
+| Status bar | `statusBarItem.remoteHoverBackground` | `yoru.brandStrong` | `#8E2E12` | `#7A2610` | Remote indicator hover fill |
+| Status bar | `statusBarItem.remoteHoverForeground` | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | Remote indicator hover text |
+| Buttons | `button.background` | `yoru.brand` | `#C04000` | `#A0360A` | Primary button fill |
+| Buttons | `button.foreground` | `yoru.onBrand` | `#FFF4EE` | `#FFFFFF` | Primary button label |
+| Buttons | `button.hoverBackground` | `yoru.brandStrong` | `#8E2E12` | `#7A2610` | Primary button hover / pressed fill |
+| Focus | `focusBorder` | `yoru.focus` | `#E0693A` | `#C04000` | Global keyboard focus ring |
+| Tabs | `editorGroupHeader.tabsBackground` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Editor tab strip background |
+| Tabs | `editorGroupHeader.connectedTabsBackground` | `yoru.frame` | `#2A120C` | `#F3E9E2` | Connected tab strip in editor groups and panels |
+| Tabs | `tab.inactiveBackground` | `yoru.surface` | `#1E0E0A` | `#FBF6F2` | Inactive editor tab background |
+| Tabs | `tab.activeBorderTop` | `yoru.brand` | `#C04000` | `#A0360A` | Active tab top accent bar (Modern themes keep `tab.activeBorder` matched to the editor background) |
+| Tabs | `tab.selectedBorderTop` | `yoru.focus` | `#E0693A` | `#C04000` | Multi-selected tab top accent bar |
+| Progress | `progressBar.background` | `yoru.brand` | `#C04000` | `#A0360A` | Workbench progress bar |
+| Progress | `welcomePage.progress.foreground` | `yoru.brand` | `#C04000` | `#A0360A` | Welcome walkthrough progress bar |
+| Links | `textLink.foreground` | `yoru.focus` | `#E0693A` | `#C04000` | Inline links in chrome (uses `yoru.focus` for WCAG AA >= 4.5:1 on both dark and light surfaces) |
+| Links | `textLink.activeForeground` | `yoru.focus` | `#E0693A` | `#C04000` | Active / hovered inline links in chrome |
 
 ### Kept standard (VS Code defaults)
 - Syntax highlighting (token colors).

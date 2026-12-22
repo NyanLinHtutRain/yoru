@@ -11,7 +11,16 @@
   "categories": [
     "Themes"
   ],
-  "contributes": {},
+  "contributes": {
+    "themes": [
+      {
+        "id": "YORU Dark",
+        "label": "%yoruDarkThemeLabel%",
+        "uiTheme": "vs-dark",
+        "path": "./themes/yoru-dark.json"
+      }
+    ]
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/NyanLinHtutRain/yoru.git"
