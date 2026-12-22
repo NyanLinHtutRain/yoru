@@ -1178,6 +1178,9 @@ export function getDefaultValue(type: string | string[] | undefined) {
 
 const configurationRegistry = new ConfigurationRegistry();
 Registry.add(Extensions.Configuration, configurationRegistry);
+if (product.configurationDefaults) {
+	configurationRegistry.registerDefaultConfigurations([{ overrides: product.configurationDefaults, donotCache: true }]);
+}
 
 export function validateProperty(property: string, schema: IRegisteredConfigurationPropertySchema, extensionId?: string): string | null {
 	if (!property.trim()) {

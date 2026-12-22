@@ -75,7 +75,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 5
   - _Requirements: 01-1_
 
-- [ ] 7. Turn telemetry off and remove Microsoft services
+- [x] 7. Turn telemetry off and remove Microsoft services
   - Branch `feat/privacy-defaults`.
   - Default `telemetry.telemetryLevel` to off through `configurationDefaults` in `product.json`. Remove `defaultChatAgent` (OQ-19) and any other Microsoft or GitHub service entries that reach the network.
   - Verify: start YORU through a logging proxy and confirm no request goes to a Microsoft telemetry or Copilot host in the first five minutes; describe the method in `docs/DEVELOPMENT.md`.
