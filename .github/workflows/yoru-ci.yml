@@ -11,7 +11,9 @@ on:
 
 concurrency:
   group: yoru-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull request runs are cancelled by a newer push to the same PR. A run on main always
+  # finishes, so two quick merges do not leave a red, cancelled run on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
