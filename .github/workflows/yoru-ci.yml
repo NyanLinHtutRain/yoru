@@ -55,12 +55,20 @@ jobs:
       - name: Hygiene and oxlint
         run: |
           if [ -n "$PR_BASE_SHA" ] && git cat-file -e "$PR_BASE_SHA" 2>/dev/null; then
-            pnpm exec npm-run-all2 -lp --continue-on-error "hygiene --changed-since $PR_BASE_SHA" "oxlint --changed-since $PR_BASE_SHA"
+            pnpm exec npm-run-all2 -ls --continue-on-error "hygiene --changed-since $PR_BASE_SHA" "oxlint --changed-since $PR_BASE_SHA"
           else
-            pnpm exec npm-run-all2 -lp --continue-on-error hygiene oxlint
+            pnpm exec npm-run-all2 -ls --continue-on-error hygiene oxlint
           fi
 
-      - name: Compile, layers and type checks
-        run: pnpm exec npm-run-all2 -lp core-ci-pr valid-layers-check define-class-fields-check vscode-dts-compile-check typecheck-test-unit
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Sequential on purpose: upstream runs these in parallel on 8-core runners. On the 3-core
+      # macOS runner the parallel run swaps memory and does not finish in an hour.
+      - name: Compile
+        run: pnpm run core-ci-pr
+      - name: Layers check
+        run: pnpm run valid-layers-check
+      - name: vscode.d.ts and unit-test type checks
+        run: |
+          pnpm run vscode-dts-compile-check
+          pnpm run typecheck-test-unit
+      - name: Define-class-fields check
+        run: pnpm run define-class-fields-check
