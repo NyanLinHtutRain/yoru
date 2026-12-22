@@ -94,8 +94,16 @@ export function hygiene(some: NodeJS.ReadableStream | string[] | undefined, runO
 		const product = JSON.parse(file.contents!.toString('utf8'));
 
 		if (product.extensionsGallery) {
-			console.error(`product.json: Contains 'extensionsGallery'`);
-			errorCount++;
+			const gallery = product.extensionsGallery;
+			const urls = typeof gallery === 'object' && !Array.isArray(gallery)
+				? Object.values(gallery).filter((v): v is string => typeof v === 'string' && v.length > 0)
+				: [];
+			const hasOpenVsxServiceUrl = typeof gallery?.serviceUrl === 'string' && gallery.serviceUrl.startsWith('https://open-vsx.org/');
+			const nonOpenVsx = urls.filter(url => !url.startsWith('https://open-vsx.org/'));
+			if (!hasOpenVsxServiceUrl || nonOpenVsx.length > 0) {
+				console.error(`product.json: 'extensionsGallery' may only point to Open VSX (https://open-vsx.org/)`);
+				errorCount++;
+			}
 		}
 
 		this.emit('data', file);

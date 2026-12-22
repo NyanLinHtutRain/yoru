@@ -67,7 +67,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 4, OQ-17 answered
   - _Requirements: 01-2_
 
-- [ ] 6. Use Open VSX as the extension gallery
+- [x] 6. Use Open VSX as the extension gallery
   - Branch `feat/open-vsx-gallery`.
   - Set `extensionsGallery` to the Open VSX endpoints, from Open VSX's public documentation.
   - Check that the built-in extensions the build downloads (for example the JavaScript debugger) still come from their open sources and that their licenses allow shipping; record the result in `docs/DEVELOPMENT.md`.
