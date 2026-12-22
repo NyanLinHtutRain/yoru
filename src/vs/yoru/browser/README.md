@@ -2,7 +2,7 @@
 
 YORU workbench parts and browser-layer UI: the agents grid, agent workspace pane, specs view and editor, orchestrator chat, review inbox, queue/cost views, and guardrail/credit settings UI.
 
-All workbench parts register through standard Code-OSS contribution points (`registerWorkbenchContribution`, view containers, editor panes) and hang off the single entry point `yoru.contribution.ts` (added in spec 01 task 10).
+All workbench parts register through standard Code-OSS contribution points (`registerWorkbenchContribution2`, view containers, editor panes) and hang off the single entry point `yoru.contribution.ts`.
 
 ## Layer rules (`browser`)
 

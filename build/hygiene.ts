@@ -24,6 +24,13 @@ const copyrightHeaderLines = [
 	' *--------------------------------------------------------------------------------------------*/',
 ];
 
+const yoruCopyrightHeaderLines = [
+	'/*---------------------------------------------------------------------------------------------',
+	' *  Copyright (c) 2026 Nyan Lin Htut Rain. All rights reserved.',
+	' *  Licensed under the MIT License. See LICENSE-YORU.txt in the project root for license information.',
+	' *--------------------------------------------------------------------------------------------*/',
+];
+
 interface VinylFileWithLines extends VinylFile {
 	__lines: string[];
 }
@@ -170,9 +177,13 @@ export function hygiene(some: NodeJS.ReadableStream | string[] | undefined, runO
 
 	const copyrights = through(function (file: VinylFileWithLines) {
 		const lines = file.__lines;
+		const relativePath = file.relative.replace(/\\/g, '/');
+		const expectedHeader = /^(src\/vs\/yoru\/|extensions\/yoru-[^/]+\/)/.test(relativePath)
+			? yoruCopyrightHeaderLines
+			: copyrightHeaderLines;
 
-		for (let i = 0; i < copyrightHeaderLines.length; i++) {
-			if (lines[i] !== copyrightHeaderLines[i]) {
+		for (let i = 0; i < expectedHeader.length; i++) {
+			if (lines[i] !== expectedHeader[i]) {
 				console.error(file.relative + ': Missing or bad copyright statement');
 				errorCount++;
 				break;

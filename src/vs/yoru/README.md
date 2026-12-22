@@ -13,5 +13,5 @@ Top-level source folder for YORU-specific code inside the Code-OSS fork. Keeping
 ## Layer rules
 
 - Each subfolder follows Code-OSS's target-environment layering rules enforced by `local/code-layering` in `eslint.config.js`, `build/checker/layersChecker.ts`, and `build/checker/layersTypeCheck.ts`.
-- Upstream `src/vs/` modules must not import from `src/vs/yoru/`, except at the minimal registered entry points listed in `docs/DEVELOPMENT.md` (such as `src/vs/yoru/browser/yoru.contribution.ts` once added in spec 01 task 10).
+- Upstream `src/vs/` modules must not import from `src/vs/yoru/`, except at the minimal registered entry points listed in `docs/DEVELOPMENT.md` (such as `src/vs/yoru/browser/yoru.contribution.ts`).
 - Every YORU workbench feature registers through Code-OSS contribution points (`registerWorkbenchContribution`, view containers, editor panes) rather than patching upstream files.

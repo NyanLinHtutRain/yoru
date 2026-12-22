@@ -99,3 +99,8 @@ jobs:
       - name: Define-class-fields check
         if: steps.scope.outputs.full == 'true'
         run: pnpm run define-class-fields-check
+      - name: YORU unit tests
+        if: steps.scope.outputs.full == 'true'
+        run: |
+          ln -sfn out-build out
+          pnpm run test-node --runGlob 'vs/yoru/test/**/*.test.js'
