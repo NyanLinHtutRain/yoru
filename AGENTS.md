@@ -36,6 +36,7 @@ Specs 01 to 07 approved for building. Build phase by phase, in the order in .kir
 ## Workflow
 - One task, one branch, one PR. Branch `<type>/<short-name>`. Conventional Commits. No AI co-author trailers.
 - Specs come first: requirements, then design, then tasks, each approved by the owner before the next.
+- **Merging (owner-approved 2026-12-20, D20).** An agent may squash-merge its own PR once the required check `checks` has passed on the PR's head commit. The owner has already given this approval, so it counts as "told to merge". The agent must not merge, and must add the `needs-review` label and stop, when the PR: changes CI configuration (`.github/workflows/`) or repository settings; changes what the app sends over the network (telemetry, update, gallery or service URLs); imports or merges upstream Code-OSS history (it needs a merge commit, not a squash); or touches migrations, auth or permissions, payments or money, deploy or infra config, or deletes data.
 
 ## Lessons learned
 Add one line here each time the owner corrects an agent, so the next session doesn't repeat the mistake.
