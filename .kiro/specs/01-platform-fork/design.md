@@ -35,7 +35,7 @@ The main process starts the YORU engine (spec 02) as a child process on launch, 
 - CI on GitHub Actions: build, unit tests, a smoke test that launches YORU and opens a folder.
 
 ## Upstream merge routine
-1. Merge the new upstream tag into `upstream`, then into a branch off `main`.
+1. Move `upstream` to the new tag with one commit whose tree is the tag (release tags come from separate branches, so a plain fast-forward is not possible), then merge it into a branch off `main` with a merge commit. See `docs/DEVELOPMENT.md` for the exact commands.
 2. Resolve conflicts, mostly in files listed in the upstream edits register.
 3. Build, run YORU tests and the smoke test, then release.
 

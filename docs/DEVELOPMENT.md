@@ -13,7 +13,7 @@ Build stage, starting with phase 0. Commands are added here as the code that nee
 - Base: Code-OSS (`microsoft/vscode`, MIT). Pin a release, then merge each new upstream release on a fixed rhythm (monthly).
 - YORU code lives in `src/vs/yoru/` and `extensions/yoru-*`. Upstream files are touched only where a hook is unavoidable, and every such edit is listed in a table here, so merges stay predictable.
 - Product configuration (`product.json`): name, icons, Open VSX as the extension gallery, telemetry off by default.
-- Pinned base: Code-OSS tag **1.150.0** (OQ-18 default). The 1.151.0 merge is the rehearsal in spec 01 task 19. Node version: from `.nvmrc` (24.22.3). Upstream's package manager is pnpm (see its `package.json`); task 3 records the exact install and build commands.
+- Pinned base: Code-OSS tag **1.151.0** (the 1.150.0 base plus the merge rehearsal of spec 01 task 19). Node version: from `.nvmrc` (24.22.3). Upstream's package manager is pnpm (see its `package.json`); task 3 records the exact install and build commands.
 - Remotes: `origin` is `NyanLinHtutRain/yoru` (private). `upstream-src` is `https://github.com/microsoft/vscode.git`.
 - Branches: `upstream` holds the pristine upstream tag and is never edited by hand; it moves forward only to a newer upstream tag. `main` is YORU. Each upstream release is merged from `upstream` into a branch off `main`.
 - **Merge commits only** for PRs that import or merge `upstream` (not squash, not rebase). Squashing drops the upstream ancestry and every later merge conflicts again. Every other PR is squashed.
@@ -151,6 +151,18 @@ node src/vs/yoru/test/node/smoke/yoruSmoke.ts
 - What it verifies against the built app using throwaway `--user-data-dir` and `--extensions-dir` folders: launches `YORU.app`, opens a folder and verifies it in Explorer, opens `hello.ts` and verifies its contents in the editor, opens the integrated terminal and runs a command, installs `editorconfig.editorconfig` (MIT) from Open VSX (confirming the publisher trust prompt and checking `extensions.json` on disk), and installs a throwaway MIT `.vsix` fixture via `Extensions: Install from VSIX...` (verifying both `extensions.json` and Command Palette registration).
 - Options: `--build <path>` (or `YORU_SMOKE_BUILD`, defaults to `../VSCode-darwin-arm64/YORU.app`), `--logs-dir <path>` (or `YORU_SMOKE_LOGS_DIR`, defaults to `.build/logs/yoru-smoke`), `--verbose`, and `--keep-temp`.
 - On failure, Playwright traces and screenshots are saved under the logs directory, and `YORU.app` is always quit in `finally` (and on `SIGINT`/`SIGTERM`).
+
+## Upstream merge routine
+Rehearsed on 2026-12-24 by merging Code-OSS 1.151.0 into YORU, which was on 1.150.0 (spec 01 task 19). Do the same for every new upstream release.
+
+1. **Fetch the tag.** `git fetch --no-tags upstream-src refs/tags/<tag>:refs/tags/<tag>`.
+2. **Move `upstream` to it.** Microsoft cuts each release from its own branch, so the old tag is not an ancestor of the new one (1.150.0 is not an ancestor of 1.151.0), and force pushes to `upstream` are blocked. Add one commit whose tree is exactly the new tag and whose parents are the old `upstream` tip and the tag: `new=$(git commit-tree <tag>^{tree} -p upstream -p <tag> -m "upstream: Code-OSS <tag>")`, then `git update-ref refs/heads/upstream $new` and `git push origin upstream` (a fast-forward). Check `git diff --quiet upstream <tag>`.
+3. **Merge into a branch off `main`.** `git checkout -b chore/upstream-<tag> origin/main`, then `git merge --no-ff --no-commit origin/upstream`. Resolve conflicts, keeping YORU's side for the register files below. 1.151.0 merged with 0 conflicts (1,845 files changed upstream, none of our 25 edited upstream files collided).
+4. **Verify locally, one step at a time** (this Mac has 8 GB): `pnpm install --frozen-lockfile` (56 s), `pnpm -C build run typecheck` (2 s), `pnpm run core-ci-pr` (87 s), `pnpm run valid-layers-check` (31 s), YORU unit tests (3 s; they include the register check), `NODE_OPTIONS=--max-old-space-size=5120 pnpm run gulp vscode-darwin-arm64` (112 s), ad-hoc `codesign`, and the smoke test (40 s). All passed on 1.151.0. The build downloaded the built-in extensions from Open VSX and the checksums matched, including the new js-debug 1.151.0 from upstream's `product.json`.
+5. **Open the PR and merge it with a merge commit** (never squash or rebase; see the rule above). The required `checks` run on the PR.
+6. **After the merge,** run `gh workflow list --all` and disable every new upstream workflow, and delete `.github/dependabot.yml` again if upstream changed it.
+
+Known conflict spots, from the register: `README.md`, `AGENTS.md` (keep ours), `.gitignore` (upstream's file plus our block), `.github/dependabot.yml` (keep deleted), and the files that carry YORU edits (`product.json` and the files listed in the register). The first smoke run on 1.151.0 timed out once on the optional `.vsix` step; the second run passed all six steps, so treat that step as occasionally flaky.
 
 ## Platforms
 macOS (Apple Silicon) first. Windows and Linux after the beta.

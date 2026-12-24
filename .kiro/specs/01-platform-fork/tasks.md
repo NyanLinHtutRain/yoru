@@ -176,7 +176,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 17, 4
   - _Requirements: 01-5, 01-6_
 
-- [ ] 19. Upstream-merge rehearsal and the final register
+- [x] 19. Upstream-merge rehearsal and the final register
   - Branch `chore/upstream-merge-rehearsal`.
   - Follow the routine in `design.md`: move `upstream` to the next stable tag (default OQ-18: 1.151.0), merge it into a branch off `main`, resolve conflicts, then build and run the YORU tests and the smoke test.
   - Write what happened into `docs/DEVELOPMENT.md`: time spent, every conflict and how it was resolved, the routine as numbered steps, and the register completed and checked by task 11.
