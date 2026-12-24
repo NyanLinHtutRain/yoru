@@ -169,7 +169,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
 
   - [x]* 17.1 Add an install-from-`.vsix` step
 
-- [ ] 18. Run build and smoke test in CI
+- [x] 18. Run build and smoke test in CI
   - Branch `ci/build-and-smoke`.
   - Add a workflow job on a macOS Apple Silicon runner that builds the app and runs the smoke test, uploading logs and screenshots when it fails. Run it on pull requests that touch product, theme or YORU code, and on a nightly schedule.
   - Verify: a green run on a PR; a red run on a deliberately broken branch.
