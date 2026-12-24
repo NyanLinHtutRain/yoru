@@ -38,7 +38,8 @@
 	"configurationDefaults": {
 		"telemetry.telemetryLevel": "off",
 		"chat.disableAIFeatures": true,
-		"workbench.colorTheme": "YORU Dark"
+		"workbench.colorTheme": "YORU Dark",
+		"extensions.verifySignature": false
 	},
 	"extensionsGallery": {
 		"serviceUrl": "https://open-vsx.org/vscode/gallery",
