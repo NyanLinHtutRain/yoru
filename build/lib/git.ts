@@ -5,12 +5,39 @@
 import path from 'path';
 import fs from 'fs';
 
+function resolveGitDirs(repo: string): { gitDir: string; commonDir: string } {
+	let gitDir = path.join(repo, '.git');
+	try {
+		if (fs.statSync(gitDir).isFile()) {
+			const pointer = fs.readFileSync(gitDir, 'utf8').trim();
+			const match = /^gitdir:\s*(.+)$/.exec(pointer);
+			if (match) {
+				gitDir = path.resolve(repo, match[1].trim());
+			}
+		}
+	} catch {
+		return { gitDir, commonDir: gitDir };
+	}
+
+	let commonDir = gitDir;
+	try {
+		const commonPointer = fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim();
+		if (commonPointer) {
+			commonDir = path.resolve(gitDir, commonPointer);
+		}
+	} catch {
+		// Regular repository (no commondir file)
+	}
+
+	return { gitDir, commonDir };
+}
+
 /**
  * Returns the sha1 commit version of a repository or undefined in case of failure.
  */
 export function getVersion(repo: string): string | undefined {
-	const git = path.join(repo, '.git');
-	const headPath = path.join(git, 'HEAD');
+	const { gitDir, commonDir } = resolveGitDirs(repo);
+	const headPath = path.join(gitDir, 'HEAD');
 	let head: string;
 
 	try {
@@ -30,15 +57,17 @@ export function getVersion(repo: string): string | undefined {
 	}
 
 	const ref = refMatch[1];
-	const refPath = path.join(git, ref);
 
-	try {
-		return fs.readFileSync(refPath, 'utf8').trim();
-	} catch (e) {
-		// noop
+	for (const baseDir of commonDir === gitDir ? [gitDir] : [gitDir, commonDir]) {
+		const refPath = path.join(baseDir, ref);
+		try {
+			return fs.readFileSync(refPath, 'utf8').trim();
+		} catch (e) {
+			// noop
+		}
 	}
 
-	const packedRefsPath = path.join(git, 'packed-refs');
+	const packedRefsPath = path.join(commonDir, 'packed-refs');
 	let refsRaw: string;
 
 	try {

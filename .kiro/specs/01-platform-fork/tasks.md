@@ -159,7 +159,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 6, 7, 8, 15
   - _Requirements: 01-6_
 
-- [ ] 17. Smoke test
+- [x] 17. Smoke test
   - Branch `test/smoke`.
   - Using upstream's automation library (open source, MIT), write a smoke test against the built app, in YORU's own folder: launch; open a folder; open a file; open the terminal and run a command; install one Open VSX extension (a small, stable, open-licensed one, named in the PR).
   - Document the one command that runs it.
@@ -167,7 +167,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - depends: 16
   - _Requirements: 01-1_
 
-  - [ ]* 17.1 Add an install-from-`.vsix` step
+  - [x]* 17.1 Add an install-from-`.vsix` step
 
 - [ ] 18. Run build and smoke test in CI
   - Branch `ci/build-and-smoke`.
