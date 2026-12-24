@@ -12,3 +12,4 @@ Answered by the owner, not by agents. If a task depends on an open question, imp
 | OQ-12 | Does OpenCode's license allow bundling it in a paid YORU, and which notices are needed? | Check before bundling (owner: later) |
 | OQ-14 | Default model for YORU Agent on YORU credits | Decide with OQ-04 and OQ-05 (owner: later) |
 | OQ-11 | Single-agent mode: which agent is the default for chat in the current workspace? | The first connected agent in the cost order (owner: later) |
+| OQ-22 | The built-in Chat view still appears in the YORU app (task 16 found it) although `defaultChatAgent` is removed and `chat.disableAIFeatures` is on. Hide it with a setting, remove the contribution (an upstream edit), or keep it hidden until spec 04's chat exists? | Leave it; it makes no network calls without a model. Revisit in spec 04. |

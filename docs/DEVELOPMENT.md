@@ -126,6 +126,19 @@ Result on 2026-12-23 (310 s window, 21 `lsof` samples): **0** proxied HTTP/HTTPS
 - Upstream's own workflows are disabled (see the fork strategy above). It reuses upstream's `.github/actions/setup-pnpm` action without editing it.
 - Repository settings (not stored in files): public, MIT; secret scanning and push protection on; `main` needs a pull request (no approvals needed), blocks force pushes and deletion, and requires the `checks` status; `upstream` blocks force pushes and deletion; merged branches delete themselves.
 
+## Build the macOS app (Apple Silicon)
+Checked on 2026-12-24 (spec 01 task 16). Run it from a checkout that has run `pnpm install`, with nothing else heavy running; this Mac has 8 GB of RAM.
+
+```sh
+NODE_OPTIONS=--max-old-space-size=5120 pnpm run gulp vscode-darwin-arm64   # about 2 minutes
+codesign --force --deep --sign - ../VSCode-darwin-arm64/YORU.app           # local ad-hoc signature
+```
+- Output: `YORU.app` (1.3 GB) in `VSCode-darwin-arm64/`, one folder above the checkout (`../VSCode-darwin-arm64`). It is not minified; `vscode-darwin-arm64-min` makes the release build and is for phase 6.
+- Without `NODE_OPTIONS` the esbuild step died with "JavaScript heap out of memory": upstream's `gulp` script raises the heap limit for itself but not for the child process that bundles the sources.
+- The packaged app needs a valid signature on Apple Silicon; `codesign --verify --deep --strict` fails until the second command has run. Developer ID signing and notarising are phase 6 and need the owner's Apple account.
+- Checked in the output: name `YORU`, bundle id `com.yoru.ide`, version 1.150.0, URL scheme `yoru`, `configurationDefaults` (telemetry off, YORU Dark), Open VSX gallery, built-in extensions `yoru-theme`, `theme-defaults` and the JavaScript debugger. The app launched, opened a folder and a file, and showed the mahogany theme and the placeholder icon.
+- Known gap: the packaged app still shows a Chat view ("Build with Agent") in the secondary side bar, although task 7 removed `defaultChatAgent` and set `chat.disableAIFeatures`. It sends nothing without a model, but OQ-19 decided to remove it. Tracked in `docs/OPEN-QUESTIONS.md` (OQ-22).
+
 ## Platforms
 macOS (Apple Silicon) first. Windows and Linux after the beta.
 

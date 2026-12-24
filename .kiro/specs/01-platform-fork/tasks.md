@@ -151,7 +151,7 @@ Defaults used until the owner answers (see `docs/OPEN-QUESTIONS.md`): repo `Nyan
   - [ ]* 15.1 Automated screenshots of key surfaces in both themes
     - Needs the smoke harness from task 17, so do it after that task if wanted.
 
-- [ ] 16. macOS Apple Silicon build
+- [x] 16. macOS Apple Silicon build
   - Branch `build/macos-arm64`.
   - Run the upstream gulp task for darwin arm64, producing `YORU.app` with the YORU product configuration, themes and icon. Locally this is ad-hoc signed; Developer ID signing and notarising are phase 6.
   - Record the command, build time and output path in `docs/DEVELOPMENT.md`.
