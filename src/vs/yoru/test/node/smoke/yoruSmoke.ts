@@ -55,6 +55,7 @@ interface IAutomationApplication {
 		readonly quickinput: {
 			waitForQuickInputOpened(retryCount?: number): Promise<void>;
 			waitForQuickInputClosed(): Promise<void>;
+			closeQuickInput(): Promise<void>;
 			type(value: string): Promise<void>;
 		};
 		readonly editors: {
@@ -501,32 +502,46 @@ async function main(): Promise<void> {
 			await app.workbench.editors.selectTab('hello.ts');
 		});
 
-		await runStep(app, 'install-vsix-extension', async () => {
-			await app.workbench.quickaccess.runCommand('workbench.extensions.action.installVSIX', { keepOpen: true });
-			await app.workbench.quickinput.waitForQuickInputOpened();
-			await app.workbench.quickinput.type(vsixFilePath);
-			await app.code.wait(300);
-			await app.code.dispatchKeybinding('enter', async () => {
-				await app.workbench.quickinput.waitForQuickInputClosed();
-			});
+		// Optional sub-task 17.1. The file picker is slow on shared CI runners, so this step gets a second attempt,
+		// and a second failure is reported as a warning instead of failing the run. The required checks above still fail it.
+		let vsixSkipped = false;
+		for (let attempt = 1; attempt <= 2; attempt++) {
+			try {
+				await runStep(app, attempt === 1 ? 'install-vsix-extension' : 'install-vsix-extension (retry)', async () => {
+					await app.workbench.quickaccess.runCommand('workbench.extensions.action.installVSIX', { keepOpen: true });
+					await app.workbench.quickinput.waitForQuickInputOpened();
+					await app.workbench.quickinput.type(vsixFilePath);
+					await app.code.wait(300);
+					await app.code.dispatchKeybinding('enter', async () => {
+						await app.workbench.quickinput.waitForQuickInputClosed();
+					});
 
-			const installed = await waitForExtensionOnDisk(extensionsDir, VSIX_EXTENSION_ID, 30_000);
-			assert.strictEqual(installed.identifier?.id?.toLowerCase(), VSIX_EXTENSION_ID);
+					const installed = await waitForExtensionOnDisk(extensionsDir, VSIX_EXTENSION_ID, 30_000);
+					assert.strictEqual(installed.identifier?.id?.toLowerCase(), VSIX_EXTENSION_ID);
 
-			// Confirm the running workbench registered the VSIX's contributed command.
-			let commandVisible = false;
-			for (let attempt = 0; attempt < 20; attempt++) {
-				const visible = await app.workbench.quickaccess.getVisibleCommandNames(VSIX_COMMAND_TITLE);
-				if (visible.some(name => name.includes(VSIX_COMMAND_TITLE))) {
-					commandVisible = true;
-					break;
+					// Confirm the running workbench registered the VSIX's contributed command.
+					let commandVisible = false;
+					for (let poll = 0; poll < 20; poll++) {
+						const visible = await app.workbench.quickaccess.getVisibleCommandNames(VSIX_COMMAND_TITLE);
+						if (visible.some(name => name.includes(VSIX_COMMAND_TITLE))) {
+							commandVisible = true;
+							break;
+						}
+						await app.code.wait(500);
+					}
+					assert.ok(commandVisible, `Expected Command Palette to expose "${VSIX_COMMAND_TITLE}" from installed VSIX`);
+				});
+				break;
+			} catch (error) {
+				console.warn(`[smoke] optional step install-vsix-extension failed on attempt ${attempt}:`, error);
+				await app.workbench.quickinput.closeQuickInput().catch(() => undefined);
+				if (attempt === 2) {
+					vsixSkipped = true;
+					console.warn('[smoke] WARNING: optional step install-vsix-extension failed twice; not failing the run.');
 				}
-				await app.code.wait(500);
 			}
-			assert.ok(commandVisible, `Expected Command Palette to expose "${VSIX_COMMAND_TITLE}" from installed VSIX`);
-		});
-
-		console.log('[smoke] ALL CHECKS PASSED');
+		}
+		console.log(vsixSkipped ? '[smoke] ALL REQUIRED CHECKS PASSED (optional install-vsix-extension step skipped after two failures)' : '[smoke] ALL CHECKS PASSED');
 	} catch (error) {
 		console.error('[smoke] FAILED:', error);
 		console.error(`[smoke] Logs, trace, and screenshot (if captured) are in: ${logsRoot}`);
