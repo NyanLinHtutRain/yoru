@@ -126,11 +126,11 @@ class Connection implements ISqlAccess {
 	}
 
 	get<T>(sql: string, ...params: SqlValue[]): Promise<T | undefined> {
-		return new Promise((resolve, reject) => this.database.get<T>(sql, params, (error, row) => error ? reject(error) : resolve(row)));
+		return new Promise((resolve, reject) => this.database.get(sql, params, (error: Error | null, row: T | undefined) => error ? reject(error) : resolve(row)));
 	}
 
 	all<T>(sql: string, ...params: SqlValue[]): Promise<T[]> {
-		return new Promise((resolve, reject) => this.database.all<T>(sql, params, (error, rows) => error ? reject(error) : resolve(rows)));
+		return new Promise((resolve, reject) => this.database.all(sql, params, (error: Error | null, rows: T[]) => error ? reject(error) : resolve(rows)));
 	}
 }
 
