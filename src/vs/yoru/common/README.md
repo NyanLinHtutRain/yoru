@@ -1,6 +1,6 @@
 # `src/vs/yoru/common/`
 
-Shared, environment-agnostic YORU code: domain types, YORU color token registrations (`registerColor`), and the JSON-RPC / IPC protocol contracts between the workbench and the local YORU engine.
+Shared, environment-agnostic YORU code: domain types, YORU color token registrations (`registerColor`), and, in `engine/`, the JSON-RPC protocol between the YORU engine and its clients. Files in `engine/` import only `vs/base` (D21).
 
 ## Layer rules (`common`)
 

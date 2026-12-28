@@ -3,7 +3,7 @@
 ## Process
 - TypeScript on Node, one long-lived process per user, started by YORU (spec 01) or by `yoru-engine` on the command line.
 - At most one engine per data folder, guaranteed by a lock that the operating system drops when the process ends. Details: `src/vs/yoru/node/engine/README.md`.
-- API: JSON-RPC 2.0 over a local Unix socket; events streamed as notifications. The same API serves the UI and a CLI (`yoru task add`, `yoru status`).
+- API: JSON-RPC 2.0 over a local Unix socket; events streamed as notifications, numbered across the whole engine so that a client can continue where it stopped. The same API serves the UI and a CLI (`yoru task add`, `yoru status`).
 
 ## Storage (SQLite)
 | Table | Key fields |
@@ -12,7 +12,7 @@
 | tasks | id, repo_id, batch_id, spec_ref, title, prompt, type, agent_hint, model_hint, state, branch, worktree, pr_number, created_at |
 | task_deps | task_id, depends_on_task_id |
 | runs | id, task_id, kind (work, ci_fix, merge, review), agent, model, profile_ref (spec 07), started_at, ended_at, exit, tokens_in, tokens_out, cost |
-| events | run_id, seq, ts, type, payload (json) |
+| events | seq (across the whole engine), run_id, ts, type, payload (json) |
 | batches | id, name, created_at, summary_path |
 | locks | name, holder_run_id, since |
 | audit | ts, actor, action, target, detail |

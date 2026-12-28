@@ -1,6 +1,6 @@
 # `src/vs/yoru/node/engine/`
 
-The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. So far it starts, logs, and stops; it does no work yet.
+The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. So far it starts, logs, accepts clients, and stops; it runs no tasks yet.
 
 ## Import rule
 
@@ -12,6 +12,10 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | --- | --- |
 | `engineMain.ts` | Entry point: arguments, signals, exit codes |
 | `engineProcess.ts` | Start and stop of one engine, and `engine.json` |
+| `engineServer.ts` | Accepts clients on the socket and answers them |
+| `engineClient.ts` | The client for the app and the `yoru` commands |
+| `engineConnection.ts` | JSON-RPC messages over a socket, used by both sides |
+| `engineEvents.ts` | The latest events, from which every client reads |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -24,7 +28,19 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | --- | --- |
 | `engine.lock` | Held locked while the engine runs. The operating system drops the lock when the process ends, even after a crash. Never delete it while an engine runs. |
 | `engine.json` | Pid and start time of the running engine, for messages only |
+| `engine.sock` | Where clients connect. Only this user can. |
 | `logs/engine.log` | Current log. `engine.1.log` to `engine.4.log` are older; each is at most 5 MB. |
+
+## Talking to the engine
+
+JSON-RPC 2.0, one JSON message per line, over `engine.sock`. The types of all requests and events are in [`engineProtocol.ts`](../../common/engine/engineProtocol.ts).
+
+- The first request is `engine.hello` with the protocol version. A different version is refused with an error that says so.
+- `events.subscribe` sends events numbered 1, 2, 3 and so on. A client that lost its connection passes the last event it saw and gets everything after it.
+- The engine keeps the latest 32 MB of events in memory. If a client asks for older ones, or for events of an earlier engine, it gets the error `EventsUnavailable` and must read the current state again. There is never a silent gap.
+- A client that stops reading does not slow down the engine or other clients. Once events it still needs are dropped, it is disconnected.
+
+To add a request or an event, add its type to `engineProtocol.ts` and handle it in `engineServer.ts`. Increase `ENGINE_PROTOCOL_VERSION` when an older client or engine would misunderstand the change.
 
 ## Exit codes
 
