@@ -1,6 +1,6 @@
 # 02 Engine: tasks (phase 1)
 
-Status: draft, waiting for the owner's approval. No task starts before that.
+Status: approved by the owner on 2026-12-28 (D21).
 
 Scope: phase 1, everything in `requirements.md`. At the end, a task given on the command line goes to a merged PR, or to `needs-review`, without a human. There is no new UI in this phase except the "engine stopped" banner; the agents grid is spec 03.
 
@@ -16,12 +16,12 @@ How to read this file:
 - Tests come with each task, under `src/vs/yoru/test/node/engine/`. YORU's existing CI job runs them, so no workflow file changes. They use temporary folders, never `~/.yoru`.
 - Every task that edits an upstream file adds a row to the register in `docs/DEVELOPMENT.md` in the same PR. Tasks 1, 9 and 22 are expected to; the others should not need to.
 - Tasks that change behaviour update the docs in the same PR.
-- Merging follows `AGENTS.md`, once the owner confirms it covers this spec (OQ-28). Tasks 3 (database schema), 7 (permissions) and 18 (merge rules) always get `needs-review`.
+- Merging: every PR of this spec waits for the owner (OQ-28, D21). Tasks 3 (database schema), 7 (permissions) and 18 (merge rules) get `needs-review` even if the owner later lets agents merge the others.
 
-## Defaults to approve
-The spec leaves these open. Approving this file approves the defaults; each is also in `docs/OPEN-QUESTIONS.md`.
+## Decisions used below
+The spec left these open. The owner approved them with this file (D21 in `docs/DECISIONS.md`).
 
-| ID | Default used below |
+| ID | Decision |
 |---|---|
 | OQ-24 | Engine code lives in `src/vs/yoru/node/engine/`, shared types in `src/vs/yoru/common/engine/`. It imports only `vs/base` and those types, so it can be split out later (D12). Its data lives in an `engine` folder inside YORU's own data folder (`~/.yoru/engine`). |
 | OQ-25 | Until spec 05 exists, a fixed built-in rule set applies: the denials of 05-3 and the risk patterns in spec 05's design. |
