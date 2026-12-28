@@ -1,6 +1,6 @@
 # `src/vs/yoru/node/engine/`
 
-The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. So far it starts, logs, accepts clients, and stops; it runs no tasks yet.
+The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. So far it starts, logs, opens its database, accepts clients, and stops; it runs no tasks yet.
 
 ## Import rule
 
@@ -16,6 +16,9 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineClient.ts` | The client for the app and the `yoru` commands |
 | `engineConnection.ts` | JSON-RPC messages over a socket, used by both sides |
 | `engineEvents.ts` | The latest events, from which every client reads |
+| `engineStore.ts` | Opens the database; creates, backs up and upgrades it |
+| `engineSchema.ts` | The tables, as a list of upgrade steps |
+| `engineDatabase.ts` | SQLite with promises and transactions |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -28,6 +31,8 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | --- | --- |
 | `engine.lock` | Held locked while the engine runs. The operating system drops the lock when the process ends, even after a crash. Never delete it while an engine runs. |
 | `engine.json` | Pid and start time of the running engine, for messages only |
+| `engine.db` | Tasks, runs, events and the audit log. While the engine runs, and after a crash, the latest changes are in `engine.db-wal`, so copy the files together. |
+| `engine.db.v<N>.backup` | The database as it was before the upgrade from version N |
 | `engine.sock` | Where clients connect. Only this user can. |
 | `logs/engine.log` | Current log. `engine.1.log` to `engine.4.log` are older; each is at most 5 MB. |
 
@@ -41,6 +46,15 @@ JSON-RPC 2.0, one JSON message per line, over `engine.sock`. The types of all re
 - A client that stops reading does not slow down the engine or other clients. Once events it still needs are dropped, it is disconnected.
 
 To add a request or an event, add its type to `engineProtocol.ts` and handle it in `engineServer.ts`. Increase `ENGINE_PROTOCOL_VERSION` when an older client or engine would misunderstand the change.
+
+## Database
+
+The tables and what they are for are in `design.md` of spec 02. Code that needs them keeps its SQL next to it; `EngineDatabase` has `run`, `get`, `all` and `transaction`.
+
+- To change the tables, add a step to the end of `engineSchema.ts` and update `design.md`. Never change a step that has been merged. The tests upgrade from every older version and compare the result with a new database.
+- An upgrade happens completely or not at all. If it fails, the engine does not start and the database is as it was.
+- Inside `transaction(...)`, use the object you are given, not the database. Everyone else waits until the transaction ends.
+- To go back to an older YORU after an upgrade: stop the engine, move `engine.db` away together with `engine.db-wal` and `engine.db-shm` if they exist, and rename the backup of the older version to `engine.db`. Whatever happened after the upgrade is then missing.
 
 ## Exit codes
 

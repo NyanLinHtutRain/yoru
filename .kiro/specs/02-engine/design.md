@@ -9,13 +9,19 @@
 | Table | Key fields |
 |---|---|
 | repos | id, path, remote, default_branch, policy_ref |
-| tasks | id, repo_id, batch_id, spec_ref, title, prompt, type, agent_hint, model_hint, state, branch, worktree, pr_number, created_at |
+| tasks | id, repo_id, batch_id, spec_ref, tracker_ref (02-5), title, prompt, type, agent_hint, model_hint, state, stop_reason (02-1), branch, worktree, pr_number, head_sha (02-7), created_at |
 | task_deps | task_id, depends_on_task_id |
-| runs | id, task_id, kind (work, ci_fix, merge, review), agent, model, profile_ref (spec 07), started_at, ended_at, exit, tokens_in, tokens_out, cost |
+| runs | id, task_id, kind (work, ci_fix, merge, review), agent, model, profile_ref (spec 07), session_id (to resume), started_at, ended_at, exit, tokens_in, tokens_out, cost (US dollars) |
 | events | seq (across the whole engine), run_id, ts, type, payload (json) |
 | batches | id, name, created_at, summary_path |
 | locks | name, holder_run_id, since |
-| audit | ts, actor, action, target, detail |
+| audit | id, ts, task_id, run_id (05-6), actor, action, target, detail |
+
+- One file, `engine.db`, in the engine's data folder. `@vscode/sqlite3`, which Code-OSS already ships.
+- The schema is a list of steps in `src/vs/yoru/node/engine/engineSchema.ts`, and the file stores how many it has been through. A newer engine runs the missing steps in one transaction, after a backup. A database from a newer engine is refused and left as it is.
+- `audit` is append-only: the database itself refuses to change, replace or delete an entry.
+- A task cannot be failed or stopped without a `stop_reason`.
+- Ids are never used again, because the audit log and pull requests refer to them.
 
 ## State machine
 ```

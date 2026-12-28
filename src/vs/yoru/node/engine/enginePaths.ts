@@ -15,6 +15,8 @@ export interface IEnginePaths {
 	readonly lockFile: string;
 	/** Says which engine is running. Only information: {@link lockFile} decides. */
 	readonly infoFile: string;
+	/** Tasks, runs, events and the audit log. */
+	readonly databaseFile: string;
 	/** Where clients connect. */
 	readonly socketFile: string;
 	readonly logFile: string;
@@ -32,6 +34,7 @@ export function getEnginePaths(dataDir: string): IEnginePaths {
 		dataDir,
 		lockFile: join(dataDir, 'engine.lock'),
 		infoFile: join(dataDir, 'engine.json'),
+		databaseFile: join(dataDir, 'engine.db'),
 		socketFile: join(dataDir, 'engine.sock'),
 		logFile: join(dataDir, 'logs', 'engine.log'),
 	};

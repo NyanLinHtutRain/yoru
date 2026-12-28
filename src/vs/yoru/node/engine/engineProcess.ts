@@ -5,11 +5,13 @@
 
 import * as fs from 'fs';
 import { dirname } from '../../../base/common/path.js';
+import { EngineDatabase } from './engineDatabase.js';
 import { EngineEvents } from './engineEvents.js';
 import { EngineLock } from './engineLock.js';
 import { EngineLog, IEngineLog } from './engineLog.js';
 import { getEnginePaths, IEnginePaths } from './enginePaths.js';
 import { EngineServer } from './engineServer.js';
+import { openEngineStore } from './engineStore.js';
 
 export interface IEngineInfo {
 	readonly pid: number;
@@ -46,6 +48,7 @@ export class EngineProcess {
 		const startedAt = new Date().toISOString();
 		const events = new EngineEvents();
 		let log: EngineLog | undefined;
+		let store: EngineDatabase | undefined;
 		let server: EngineServer | undefined;
 		try {
 			log = await EngineLog.open(paths.logFile);
@@ -53,6 +56,7 @@ export class EngineProcess {
 			if (previous) {
 				log.warn(`the previous engine (pid ${previous.pid}, started ${previous.startedAt}) did not stop cleanly`);
 			}
+			store = await openEngineStore(paths.databaseFile, log);
 			events.append('engine.started', { pid });
 			server = await EngineServer.listen(paths.socketFile, { pid, startedAt, events, log });
 			await writeEngineInfo(paths.infoFile, { pid, startedAt });
@@ -61,10 +65,12 @@ export class EngineProcess {
 				log.warn(`other users of this computer can open ${dataDir}; run "chmod 700" on it`);
 			}
 			await log.flush();
-			return new EngineProcess(paths, lock, log, events, server);
+			return new EngineProcess(paths, lock, log, store, events, server);
 		} catch (error) {
+			log?.error('the engine could not start', error);
 			await server?.close();
 			events.dispose();
+			await store?.close();
 			await log?.close();
 			await lock.release();
 			throw error;
@@ -77,6 +83,7 @@ export class EngineProcess {
 		readonly paths: IEnginePaths,
 		private readonly lock: EngineLock,
 		private readonly engineLog: EngineLog,
+		private readonly store: EngineDatabase,
 		private readonly events: EngineEvents,
 		private readonly server: EngineServer,
 	) { }
@@ -101,6 +108,7 @@ export class EngineProcess {
 		this.events.append('engine.stopping', { reason });
 		await this.server.close();
 		this.events.dispose();
+		await this.store.close();
 		await fs.promises.rm(this.paths.infoFile, { force: true });
 		this.engineLog.info('engine stopped');
 		await this.engineLog.close();

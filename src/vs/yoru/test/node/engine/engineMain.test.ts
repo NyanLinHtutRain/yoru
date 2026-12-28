@@ -14,6 +14,7 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/c
 import { getDefaultEngineDataDir, getEnginePaths, IEnginePaths } from '../../../node/engine/enginePaths.js';
 import { IEngineEvent } from '../../../common/engine/engineProtocol.js';
 import { EngineClient } from '../../../node/engine/engineClient.js';
+import { EngineDatabase } from '../../../node/engine/engineDatabase.js';
 import { readEngineInfo } from '../../../node/engine/engineProcess.js';
 
 const outRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../../..');
@@ -226,6 +227,30 @@ suite('YORU engine process', function () {
 		assert.strictEqual(result.code, 1);
 		assert.match(result.stderr, /^The YORU engine could not start: the path of the data folder is too long/);
 		assert.strictEqual(await readEngineInfo(getEnginePaths(dataDir).infoFile), undefined);
+	});
+
+	test('keeps its database over a restart, and says why it cannot start when a newer YORU has upgraded it', async () => {
+		const first = launch();
+		assert.strictEqual(await first.started, true);
+		first.child.kill('SIGTERM');
+		assert.strictEqual((await first.exited).code, 0);
+		assert.match(readLog(), /engine database created/);
+		assert.deepStrictEqual(fs.readdirSync(dataDir).sort(), ['engine.db', 'engine.lock', 'logs']);
+
+		const setVersion = async (change: number) => {
+			const database = await EngineDatabase.open(paths.databaseFile);
+			const { user_version } = (await database.get<{ user_version: number }>('PRAGMA user_version'))!;
+			await database.exec(`PRAGMA user_version = ${user_version + change}`);
+			await database.close();
+		};
+		await setVersion(1);
+		const refused = await launch().exited;
+		assert.strictEqual(refused.code, 1);
+		assert.match(refused.stderr, /^The YORU engine could not start: The engine database .* was made by a newer YORU/);
+		assert.match(readLog(), /\[error\] the engine could not start: .*newer YORU/);
+
+		await setVersion(-1);
+		assert.strictEqual(await launch().started, true);
 	});
 
 	test('without arguments it uses the folder inside the YORU data folder', async () => {
