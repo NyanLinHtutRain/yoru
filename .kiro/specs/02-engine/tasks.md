@@ -67,10 +67,10 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 1
   - _Requirements: 02-3_
 
-- [ ] 3. SQLite store
+- [x] 3. SQLite store
   - Branch `feat/engine-store`. Gets `needs-review` (database schema).
   - Use `@vscode/sqlite3`, which upstream already ships, so there is no new dependency. Versioned schema upgrades; the database file is backed up before each upgrade.
-  - Tables from `design.md`: repos, tasks, task_deps, runs, events, batches, locks, audit. Add the columns the requirements need and the design lacks: `tasks.tracker_ref` (02-5), `tasks.stop_reason` (02-1), `tasks.head_sha` (02-7) and `runs.session_id` (resume). Update `design.md` to match.
+  - Tables from `design.md`: repos, tasks, task_deps, runs, events, batches, locks, audit. Add the columns the requirements need and the design lacks: `tasks.tracker_ref` (02-5), `tasks.stop_reason` (02-1), `tasks.head_sha` (02-7), `runs.session_id` (resume), and `audit.task_id` and `audit.run_id` (05-6). Update `design.md` to match.
   - `audit` is append-only.
   - Verify: tests for create, upgrade from each older version, reopening after a killed write, and refusing a database newer than the engine.
   - depends: 1
