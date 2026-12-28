@@ -79,7 +79,7 @@ async function backUp(database: EngineDatabase, file: string, version: number): 
 	const backup = `${file}.v${version}.backup`;
 	const temporary = `${backup}.tmp`;
 	await fs.promises.rm(temporary, { force: true });
-	const handle = await fs.promises.open(temporary, 'wx', 0o600);
+	const handle = await fs.promises.open(temporary, 'wx', 0o600); // SQLite accepts a file that is empty
 	try {
 		await database.run('VACUUM INTO ?', temporary);
 		await handle.sync(); // SQLite does not do it for this file
