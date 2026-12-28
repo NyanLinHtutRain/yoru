@@ -48,7 +48,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 ### Foundation
 
-- [ ] 1. Engine process skeleton
+- [x] 1. Engine process skeleton
   - Branch `feat/engine-skeleton`.
   - `src/vs/yoru/node/engine/engineMain.ts`: a Node process that starts, logs to a rotating file, and stops cleanly on SIGTERM. One engine per data folder: a second start finds the first and exits with a clear message; a leftover pid file from a crash does not block a start.
   - It runs with `ELECTRON_RUN_AS_NODE` from the packaged app, and with plain Node from source.

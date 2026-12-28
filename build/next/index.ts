@@ -115,6 +115,7 @@ const desktopEntryPoints = [
 	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionBootstrap',
 	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionApi',
 	'vs/workbench/api/node/extensionHostProcess',
+	'vs/yoru/node/engine/engineMain', // YORU: the engine process
 ];
 
 const codeEntryPoints = [

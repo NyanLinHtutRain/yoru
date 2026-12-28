@@ -8,6 +8,7 @@ Top-level source folder for YORU-specific code inside the Code-OSS fork. Keeping
 | --- | --- | --- |
 | [`common/`](common/README.md) | Shared types, YORU color token IDs, and engine IPC protocol | `common` (pure JS/TS) |
 | [`browser/`](browser/README.md) | Workbench contributions and UI parts (agents grid, specs view, orchestrator chat, inbox) | `browser` (DOM/Web) |
+| [`node/`](node/README.md) | The YORU engine process | `node` (Node.js, no Electron) |
 | [`electron-main/`](electron-main/README.md) | YORU engine process lifecycle and local socket management | `electron-main` (Node + Electron main) |
 
 ## Layer rules

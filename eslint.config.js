@@ -2381,6 +2381,26 @@ export default [
 						} // node module allowed even in /browser/
 					]
 				},
+				// YORU: the engine may only use vs/base and its own shared types, so that it can be
+				// split out of this repo later (D12, D21). Keep these two before 'src/vs/yoru/~'.
+				{
+					'target': 'src/vs/yoru/common/engine/**',
+					'layer': 'common',
+					'restrictions': [
+						'vs/base/~',
+						'vs/yoru/common/engine/**',
+					]
+				},
+				{
+					'target': 'src/vs/yoru/node/engine/**',
+					'layer': 'node',
+					'restrictions': [
+						'vs/base/~',
+						'vs/base/parts/*/~',
+						'vs/yoru/common/engine/**',
+						'vs/yoru/node/engine/**',
+					]
+				},
 				{
 					'target': 'src/vs/yoru/~',
 					'restrictions': [
