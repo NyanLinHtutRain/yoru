@@ -35,8 +35,8 @@ The spec leaves these open. Approving this file approves the defaults; each is a
 |---|---|
 | 02-1 Task and queue | 3, 4, 8, 9 |
 | 02-2 Worktrees | 5, 18 |
-| 02-3 Agents | 2, 6, 8, 10, 11, 12 |
-| 02-4 Routing and limits | 8, 13 |
+| 02-3 Agents | 2, 6, 8, 9, 10, 11, 12, 22 |
+| 02-4 Routing and limits | 8, 10, 11, 12, 13 |
 | 02-5 Before the PR | 14, 15 |
 | 02-6 CI loop | 16, 17 |
 | 02-7 Merge | 18 |
