@@ -8,7 +8,6 @@ import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import { fileURLToPath } from 'url';
-import { timeout } from '../../../../base/common/async.js';
 import { dirname, join } from '../../../../base/common/path.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { getDefaultEngineDataDir, getEnginePaths, IEnginePaths } from '../../../node/engine/enginePaths.js';
@@ -82,7 +81,7 @@ suite('YORU engine process', function () {
 		test(`starts, stays up and stops cleanly on ${signal}`, async () => {
 			const engine = launch();
 			assert.strictEqual(await engine.started, true);
-			assert.strictEqual(readEngineInfo(paths.infoFile)?.pid, engine.child.pid);
+			assert.strictEqual((await readEngineInfo(paths.infoFile))?.pid, engine.child.pid);
 			assert.strictEqual(fs.statSync(dataDir).mode & 0o777, 0o700);
 
 			engine.child.kill(signal);
@@ -100,7 +99,7 @@ suite('YORU engine process', function () {
 		assert.deepStrictEqual(second, { code: 3, signal: null, stderr: `The YORU engine is already running (pid ${first.child.pid}) for ${dataDir}.\n` });
 
 		assert.strictEqual(first.child.exitCode, null);
-		assert.strictEqual(readEngineInfo(paths.infoFile)?.pid, first.child.pid);
+		assert.strictEqual((await readEngineInfo(paths.infoFile))?.pid, first.child.pid);
 	});
 
 	test('engines with different folders run side by side', async () => {
@@ -126,11 +125,11 @@ suite('YORU engine process', function () {
 		assert.strictEqual(await first.started, true);
 		first.child.kill('SIGKILL');
 		await first.exited;
-		assert.strictEqual(readEngineInfo(paths.infoFile)?.pid, first.child.pid, 'a killed engine leaves its file behind');
+		assert.strictEqual((await readEngineInfo(paths.infoFile))?.pid, first.child.pid, 'a killed engine leaves its file behind');
 
 		const second = launch();
 		assert.strictEqual(await second.started, true);
-		assert.strictEqual(readEngineInfo(paths.infoFile)?.pid, second.child.pid);
+		assert.strictEqual((await readEngineInfo(paths.infoFile))?.pid, second.child.pid);
 		assert.match(readLog(), new RegExp(`the previous engine \\(pid ${first.child.pid},.*did not stop cleanly`));
 	});
 
@@ -147,16 +146,19 @@ suite('YORU engine process', function () {
 	});
 
 	test('survives its starter closing the output before the engine writes to it', async () => {
-		const engine = launch();
+		// Stops the engine once its first write has failed, so the test needs no waiting.
+		const stopAfterWrite = `const write = process.stdout.write;
+			process.stdout.write = function (text) {
+				return write.call(this, text, error => setImmediate(() => process.kill(process.pid, error ? 'SIGTERM' : 'SIGKILL')));
+			};`;
+		const engine = launch(undefined, ['--import', `data:text/javascript,${encodeURIComponent(stopAfterWrite)}`]);
 		engine.child.stdout!.destroy();
 		engine.child.stderr!.destroy();
-		while (engine.child.exitCode === null && !readEngineInfo(paths.infoFile)) {
-			await timeout(10);
-		}
-		await timeout(200); // the failed write is reported after the engine started
-		engine.child.kill('SIGTERM');
-		assert.strictEqual((await engine.exited).code, 0);
+
+		const { code, signal } = await engine.exited;
+		assert.deepStrictEqual({ code, signal }, { code: 0, signal: null });
 		assert.match(readLog(), /engine stopped\n$/);
+		assert.doesNotMatch(readLog(), /crashed/);
 	});
 
 	test('logs a crash, exits with an error and does not block the next start', async () => {

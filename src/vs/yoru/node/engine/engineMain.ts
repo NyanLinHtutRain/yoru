@@ -61,9 +61,9 @@ async function main(): Promise<void> {
 	process.stderr.on('error', () => { });
 
 	let engine: EngineProcess | undefined;
-	const onFatalError = (error: unknown) => {
-		engine?.log.error('the engine crashed', error);
-		void exit(ExitCode.Failed, `The YORU engine crashed: ${error instanceof Error ? error.stack : error}`);
+	const onFatalError = async (error: unknown) => {
+		await raceTimeout(engine?.logCrash(error) ?? Promise.resolve(), 1_000);
+		await exit(ExitCode.Failed, `The YORU engine crashed: ${error instanceof Error ? error.stack : error}`);
 	};
 	process.on('uncaughtException', onFatalError);
 	process.on('unhandledRejection', onFatalError);

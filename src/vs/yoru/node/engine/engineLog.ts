@@ -22,22 +22,27 @@ export interface IEngineLogOptions {
 /**
  * The engine's own log: `engine.log`, then `engine.1.log` (newer) to `engine.N.log` (older).
  *
- * Lines are written synchronously so the last ones before a crash are not lost. This log is for the
- * engine's own few messages; the events of agent runs do not go through it.
+ * Lines are written in order in the background; {@link flush} and {@link close} wait for them. This
+ * log is for the engine's own few messages; the events of agent runs do not go through it.
  */
 export class EngineLog implements IEngineLog {
 
-	private readonly maxFileSize: number;
-	private readonly maxFiles: number;
-	private fd: number | undefined;
-	private size = 0;
-
-	constructor(private readonly file: string, options: IEngineLogOptions = {}) {
-		this.maxFileSize = options.maxFileSize ?? 5 * 1024 * 1024;
-		this.maxFiles = options.maxFiles ?? 5;
-		fs.mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-		this.open();
+	static async open(file: string, options: IEngineLogOptions = {}): Promise<EngineLog> {
+		const log = new EngineLog(file, options.maxFileSize ?? 5 * 1024 * 1024, options.maxFiles ?? 5);
+		await log.openFile();
+		return log;
 	}
+
+	private handle: fs.promises.FileHandle | undefined;
+	private size = 0;
+	private closed = false;
+	private written: Promise<void> = Promise.resolve();
+
+	private constructor(
+		private readonly file: string,
+		private readonly maxFileSize: number,
+		private readonly maxFiles: number,
+	) { }
 
 	info(message: string): void {
 		this.write('info', message);
@@ -52,45 +57,61 @@ export class EngineLog implements IEngineLog {
 		this.write('error', detail ? `${message}: ${detail}` : message);
 	}
 
-	close(): void {
-		if (this.fd !== undefined) {
-			fs.closeSync(this.fd);
-			this.fd = undefined;
-		}
+	/** Resolves when every line so far is in the file. */
+	flush(): Promise<void> {
+		return this.written;
+	}
+
+	async close(): Promise<void> {
+		this.closed = true;
+		await this.written;
+		await this.closeFile();
 	}
 
 	private write(level: string, message: string): void {
-		if (this.fd === undefined) {
-			return;
+		if (!this.closed) {
+			const line = Buffer.from(`${new Date().toISOString()} [${level}] ${message}\n`);
+			this.written = this.written.then(() => this.append(line));
 		}
-		const line = Buffer.from(`${new Date().toISOString()} [${level}] ${message}\n`);
+	}
+
+	private async append(line: Buffer): Promise<void> {
 		try {
 			if (this.size > 0 && this.size + line.length > this.maxFileSize) {
-				this.rotate();
+				await this.rotate();
 			}
-			fs.writeSync(this.fd, line);
+			const handle = this.handle ?? await this.openFile();
+			await handle.appendFile(line);
 			this.size += line.length;
 		} catch {
 			// A full disk or a deleted folder must not take the engine down with it.
 		}
 	}
 
-	private open(): void {
-		this.fd = fs.openSync(this.file, 'a', 0o600);
-		this.size = fs.fstatSync(this.fd).size;
+	private async openFile(): Promise<fs.promises.FileHandle> {
+		await fs.promises.mkdir(dirname(this.file), { recursive: true, mode: 0o700 });
+		this.handle = await fs.promises.open(this.file, 'a', 0o600);
+		this.size = (await this.handle.stat()).size;
+		return this.handle;
 	}
 
-	private rotate(): void {
-		this.close();
-		try {
-			for (let index = this.maxFiles - 1; index >= 1; index--) {
-				const from = index === 1 ? this.file : this.numbered(index - 1);
-				if (fs.existsSync(from)) {
-					fs.renameSync(from, this.numbered(index)); // replaces the oldest file
+	private async closeFile(): Promise<void> {
+		const handle = this.handle;
+		this.handle = undefined;
+		await handle?.close();
+	}
+
+	private async rotate(): Promise<void> {
+		await this.closeFile(); // the next line opens a new file, or this one again if a rename failed
+		for (let index = this.maxFiles - 1; index >= 1; index--) {
+			try {
+				// replaces the oldest file
+				await fs.promises.rename(index === 1 ? this.file : this.numbered(index - 1), this.numbered(index));
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+					throw error;
 				}
 			}
-		} finally {
-			this.open(); // if a rename failed, keep logging to the same file
 		}
 	}
 

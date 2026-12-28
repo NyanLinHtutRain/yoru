@@ -28,25 +28,25 @@ suite('YORU engine log', () => {
 		return fs.readFileSync(path, 'utf8').trimEnd().split('\n').map(line => line.replace(/^\S+ /, ''));
 	}
 
-	test('appends to an existing log and records level, time and error stack', () => {
-		const first = new EngineLog(file);
+	test('appends to an existing log and records level, time and error stack', async () => {
+		const first = await EngineLog.open(file);
 		first.info('one');
-		first.close();
-		const second = new EngineLog(file);
+		await first.close();
+		const second = await EngineLog.open(file);
 		second.warn('two');
 		second.error('three', new Error('boom'));
-		second.close();
+		await second.close();
 
 		assert.match(fs.readFileSync(file, 'utf8'), /^\d{4}-\d\d-\d\dT[\d:.]+Z \[info\] one\n/);
 		assert.deepStrictEqual(messages(file).slice(0, 3), ['[info] one', '[warning] two', '[error] three: Error: boom']);
 	});
 
-	test('rotates by size, keeps the newest files and drops the oldest', () => {
-		const log = new EngineLog(file, { maxFileSize: 60, maxFiles: 3 }); // room for one line per file
+	test('rotates by size, keeps the newest files and drops the oldest', async () => {
+		const log = await EngineLog.open(file, { maxFileSize: 60, maxFiles: 3 }); // room for one line per file
 		for (const name of ['a', 'b', 'c', 'd', 'e']) {
 			log.info(name.repeat(20));
 		}
-		log.close();
+		await log.close();
 
 		const files = fs.readdirSync(join(folder, 'logs')).sort();
 		assert.deepStrictEqual(files.map(name => [name, messages(join(folder, 'logs', name))]), [
@@ -56,23 +56,23 @@ suite('YORU engine log', () => {
 		]);
 	});
 
-	test('counts what an earlier engine wrote towards the size', () => {
-		const first = new EngineLog(file, { maxFileSize: 60 });
+	test('counts what an earlier engine wrote towards the size', async () => {
+		const first = await EngineLog.open(file, { maxFileSize: 60 });
 		first.info('a'.repeat(20));
-		first.close();
-		const second = new EngineLog(file, { maxFileSize: 60 });
+		await first.close();
+		const second = await EngineLog.open(file, { maxFileSize: 60 });
 		second.info('b'.repeat(20));
-		second.close();
+		await second.close();
 
 		assert.deepStrictEqual(messages(file), [`[info] ${'b'.repeat(20)}`]);
 	});
 
-	test('writing after close, or after the folder is gone, does not throw', () => {
-		const log = new EngineLog(file, { maxFileSize: 60 });
+	test('writing after close, or after the folder is gone, does not throw', async () => {
+		const log = await EngineLog.open(file, { maxFileSize: 60 });
 		fs.rmSync(join(folder, 'logs'), { recursive: true });
 		log.info('a'.repeat(20));
 		log.info('b'.repeat(20));
-		log.close();
+		await log.close();
 		log.info('after close');
 	});
 });
