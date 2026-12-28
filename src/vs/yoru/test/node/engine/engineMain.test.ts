@@ -8,9 +8,12 @@ import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import { fileURLToPath } from 'url';
+import { Event } from '../../../../base/common/event.js';
 import { dirname, join } from '../../../../base/common/path.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { getDefaultEngineDataDir, getEnginePaths, IEnginePaths } from '../../../node/engine/enginePaths.js';
+import { IEngineEvent } from '../../../common/engine/engineProtocol.js';
+import { EngineClient } from '../../../node/engine/engineClient.js';
 import { readEngineInfo } from '../../../node/engine/engineProcess.js';
 
 const outRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../../..');
@@ -23,7 +26,7 @@ interface IEngineRun {
 }
 
 suite('YORU engine process', function () {
-	ensureNoDisposablesAreLeakedInTestSuite();
+	const store = ensureNoDisposablesAreLeakedInTestSuite();
 	this.timeout(30_000);
 
 	let home: string;
@@ -120,6 +123,28 @@ suite('YORU engine process', function () {
 		assert.deepStrictEqual(others.map(result => result.code), [3, 3, 3]);
 	});
 
+	test('accepts clients as soon as it says it started, and tells them when it stops', async () => {
+		const engine = launch();
+		assert.strictEqual(await engine.started, true);
+		const client = store.add(await EngineClient.connect(paths.socketFile, 'test'));
+		assert.strictEqual(client.engine.pid, engine.child.pid);
+		assert.deepStrictEqual({ ...client.engine }, { ...await readEngineInfo(paths.infoFile), protocolVersion: client.engine.protocolVersion });
+
+		const received: IEngineEvent[] = [];
+		store.add(client.onDidReceiveEvent(event => received.push(event)));
+		const closed = Event.toPromise(client.onDidClose);
+		const { streamId } = await client.subscribe();
+		await client.subscribe({ streamId, seq: 0 }); // from the first event of this engine
+		engine.child.kill('SIGTERM');
+		await closed;
+		assert.deepStrictEqual(received.map(({ seq, type, payload }) => ({ seq, type, payload })), [
+			{ seq: 1, type: 'engine.started', payload: { pid: engine.child.pid } },
+			{ seq: 2, type: 'engine.stopping', payload: { reason: 'SIGTERM' } },
+		]);
+		assert.strictEqual((await engine.exited).code, 0);
+		assert.strictEqual(fs.existsSync(paths.socketFile), false);
+	});
+
 	test('starts again after the engine was killed', async () => {
 		const first = launch();
 		assert.strictEqual(await first.started, true);
@@ -130,6 +155,7 @@ suite('YORU engine process', function () {
 		const second = launch();
 		assert.strictEqual(await second.started, true);
 		assert.strictEqual((await readEngineInfo(paths.infoFile))?.pid, second.child.pid);
+		assert.strictEqual(store.add(await EngineClient.connect(paths.socketFile, 'test')).engine.pid, second.child.pid);
 		assert.match(readLog(), new RegExp(`the previous engine \\(pid ${first.child.pid},.*did not stop cleanly`));
 	});
 
@@ -192,6 +218,14 @@ suite('YORU engine process', function () {
 		const result = await launch().exited;
 		assert.strictEqual(result.code, 1);
 		assert.match(result.stderr, /^The YORU engine could not start: EEXIST/);
+	});
+
+	test('says why it cannot start when the path is too long for a socket, and leaves nothing behind', async () => {
+		dataDir = join(home, 'x'.repeat(100));
+		const result = await launch(['--data-dir', dataDir]).exited;
+		assert.strictEqual(result.code, 1);
+		assert.match(result.stderr, /^The YORU engine could not start: the path of the data folder is too long/);
+		assert.strictEqual(await readEngineInfo(getEnginePaths(dataDir).infoFile), undefined);
 	});
 
 	test('without arguments it uses the folder inside the YORU data folder', async () => {

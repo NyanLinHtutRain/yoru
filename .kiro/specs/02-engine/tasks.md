@@ -58,7 +58,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: none
   - _Requirements: 02-9_
 
-- [ ] 2. JSON-RPC server and event stream
+- [x] 2. JSON-RPC server and event stream
   - Branch `feat/engine-rpc`.
   - Protocol types in `src/vs/yoru/common/engine/`; server and client over a Unix socket, using `vs/base/common/jsonRpcProtocol.ts` if it fits. The first call exchanges protocol versions, and a mismatch gives a clear error.
   - Clients subscribe to events and can ask for everything after sequence number N, so a reconnecting client misses nothing.

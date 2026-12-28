@@ -79,9 +79,6 @@ async function main(): Promise<void> {
 		return exit(ExitCode.BadArguments, USAGE);
 	}
 
-	// Nothing else keeps the process alive until the engine has a server.
-	const keepAlive = setInterval(() => { }, 0x7fffffff);
-
 	try {
 		engine = await EngineProcess.start(dataDir);
 	} catch (error) {
@@ -94,7 +91,6 @@ async function main(): Promise<void> {
 
 	const reason = await stopRequested.p;
 	const stopped = await raceTimeout(engine.stop(reason).then(() => true), STOP_TIMEOUT);
-	clearInterval(keepAlive);
 	return stopped ? exit(ExitCode.Ok) : exit(ExitCode.Failed, `The YORU engine did not stop within ${STOP_TIMEOUT} ms.`);
 }
 

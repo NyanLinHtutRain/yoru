@@ -5,9 +5,11 @@
 
 import * as fs from 'fs';
 import { dirname } from '../../../base/common/path.js';
+import { EngineEvents } from './engineEvents.js';
 import { EngineLock } from './engineLock.js';
 import { EngineLog, IEngineLog } from './engineLog.js';
 import { getEnginePaths, IEnginePaths } from './enginePaths.js';
+import { EngineServer } from './engineServer.js';
 
 export interface IEngineInfo {
 	readonly pid: number;
@@ -40,21 +42,29 @@ export class EngineProcess {
 		}
 
 		// Only the owner of the lock may touch the other files.
+		const pid = process.pid;
+		const startedAt = new Date().toISOString();
+		const events = new EngineEvents();
 		let log: EngineLog | undefined;
+		let server: EngineServer | undefined;
 		try {
 			log = await EngineLog.open(paths.logFile);
 			const previous = await readEngineInfo(paths.infoFile);
 			if (previous) {
 				log.warn(`the previous engine (pid ${previous.pid}, started ${previous.startedAt}) did not stop cleanly`);
 			}
-			await writeEngineInfo(paths.infoFile, { pid: process.pid, startedAt: new Date().toISOString() });
-			log.info(`engine started (pid ${process.pid}, node ${process.versions.node}, data ${dataDir})`);
+			events.append('engine.started', { pid });
+			server = await EngineServer.listen(paths.socketFile, { pid, startedAt, events, log });
+			await writeEngineInfo(paths.infoFile, { pid, startedAt });
+			log.info(`engine started (pid ${pid}, node ${process.versions.node}, data ${dataDir})`);
 			if (await isOpenToOthers(dataDir)) {
 				log.warn(`other users of this computer can open ${dataDir}; run "chmod 700" on it`);
 			}
 			await log.flush();
-			return new EngineProcess(paths, lock, log);
+			return new EngineProcess(paths, lock, log, events, server);
 		} catch (error) {
+			await server?.close();
+			events.dispose();
 			await log?.close();
 			await lock.release();
 			throw error;
@@ -67,6 +77,8 @@ export class EngineProcess {
 		readonly paths: IEnginePaths,
 		private readonly lock: EngineLock,
 		private readonly engineLog: EngineLog,
+		private readonly events: EngineEvents,
+		private readonly server: EngineServer,
 	) { }
 
 	get log(): IEngineLog {
@@ -86,6 +98,9 @@ export class EngineProcess {
 
 	private async doStop(reason: string): Promise<void> {
 		this.engineLog.info(`engine stopping: ${reason}`);
+		this.events.append('engine.stopping', { reason });
+		await this.server.close();
+		this.events.dispose();
 		await fs.promises.rm(this.paths.infoFile, { force: true });
 		this.engineLog.info('engine stopped');
 		await this.engineLog.close();
