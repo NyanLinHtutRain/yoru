@@ -2,6 +2,7 @@
 
 ## Process
 - TypeScript on Node, one long-lived process per user, started by YORU (spec 01) or by `yoru-engine` on the command line.
+- At most one engine per data folder, guaranteed by a lock that the operating system drops when the process ends. Details: `src/vs/yoru/node/engine/README.md`.
 - API: JSON-RPC 2.0 over a local Unix socket; events streamed as notifications. The same API serves the UI and a CLI (`yoru task add`, `yoru status`).
 
 ## Storage (SQLite)

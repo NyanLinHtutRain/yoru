@@ -1,0 +1,130 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) 2026 Nyan Lin Htut Rain. All rights reserved.
+ *  Licensed under the MIT License. See LICENSE-YORU.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import * as fs from 'fs';
+import { dirname } from '../../../base/common/path.js';
+import { EngineLock } from './engineLock.js';
+import { EngineLog, IEngineLog } from './engineLog.js';
+import { getEnginePaths, IEnginePaths } from './enginePaths.js';
+
+export interface IEngineInfo {
+	readonly pid: number;
+	/** ISO 8601 */
+	readonly startedAt: string;
+}
+
+export class EngineAlreadyRunningError extends Error {
+	constructor(readonly dataDir: string, readonly pid: number | undefined) {
+		super(`The YORU engine is already running${pid === undefined ? '' : ` (pid ${pid})`} for ${dataDir}.`);
+	}
+}
+
+/**
+ * A running engine: the owner of its data folder and of everything the engine runs. Knows nothing
+ * about signals or exit codes; see `engineMain.ts` for those.
+ */
+export class EngineProcess {
+
+	/**
+	 * @throws {EngineAlreadyRunningError} when another engine uses this data folder.
+	 */
+	static async start(dataDir: string): Promise<EngineProcess> {
+		const paths = getEnginePaths(dataDir);
+		await createPrivateFolder(dataDir);
+
+		const lock = await EngineLock.tryAcquire(paths.lockFile);
+		if (!lock) {
+			throw new EngineAlreadyRunningError(dataDir, (await readEngineInfo(paths.infoFile))?.pid);
+		}
+
+		// Only the owner of the lock may touch the other files.
+		let log: EngineLog | undefined;
+		try {
+			log = await EngineLog.open(paths.logFile);
+			const previous = await readEngineInfo(paths.infoFile);
+			if (previous) {
+				log.warn(`the previous engine (pid ${previous.pid}, started ${previous.startedAt}) did not stop cleanly`);
+			}
+			await writeEngineInfo(paths.infoFile, { pid: process.pid, startedAt: new Date().toISOString() });
+			log.info(`engine started (pid ${process.pid}, node ${process.versions.node}, data ${dataDir})`);
+			if (await isOpenToOthers(dataDir)) {
+				log.warn(`other users of this computer can open ${dataDir}; run "chmod 700" on it`);
+			}
+			await log.flush();
+			return new EngineProcess(paths, lock, log);
+		} catch (error) {
+			await log?.close();
+			await lock.release();
+			throw error;
+		}
+	}
+
+	private stopping: Promise<void> | undefined;
+
+	private constructor(
+		readonly paths: IEnginePaths,
+		private readonly lock: EngineLock,
+		private readonly engineLog: EngineLog,
+	) { }
+
+	get log(): IEngineLog {
+		return this.engineLog;
+	}
+
+	/** Records an error that ends the process. Resolves when it is in the log file. */
+	logCrash(error: unknown): Promise<void> {
+		this.engineLog.error('the engine crashed', error);
+		return this.engineLog.flush();
+	}
+
+	stop(reason: string): Promise<void> {
+		this.stopping ??= this.doStop(reason);
+		return this.stopping;
+	}
+
+	private async doStop(reason: string): Promise<void> {
+		this.engineLog.info(`engine stopping: ${reason}`);
+		await fs.promises.rm(this.paths.infoFile, { force: true });
+		this.engineLog.info('engine stopped');
+		await this.engineLog.close();
+		await this.lock.release(); // last, so a new engine never shares files with this one
+	}
+}
+
+/**
+ * Reads who runs the engine. `undefined` when the file is missing or damaged.
+ */
+export async function readEngineInfo(infoFile: string): Promise<IEngineInfo | undefined> {
+	try {
+		const info = JSON.parse(await fs.promises.readFile(infoFile, 'utf8')) as Partial<IEngineInfo> | null;
+		if (typeof info?.pid === 'number' && typeof info.startedAt === 'string') {
+			return { pid: info.pid, startedAt: info.startedAt };
+		}
+	} catch {
+		// treated as missing
+	}
+	return undefined;
+}
+
+async function writeEngineInfo(infoFile: string, info: IEngineInfo): Promise<void> {
+	const temporary = `${infoFile}.tmp`;
+	await fs.promises.writeFile(temporary, JSON.stringify(info), { mode: 0o600 });
+	await fs.promises.rename(temporary, infoFile); // a reader never sees half a file
+}
+
+async function createPrivateFolder(folder: string): Promise<void> {
+	await fs.promises.mkdir(dirname(folder), { recursive: true });
+	try {
+		await fs.promises.mkdir(folder, { mode: 0o700 });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !(await fs.promises.stat(folder)).isDirectory()) {
+			throw error;
+		}
+	}
+}
+
+async function isOpenToOthers(folder: string): Promise<boolean> {
+	return process.platform !== 'win32' && ((await fs.promises.stat(folder)).mode & 0o077) !== 0;
+}

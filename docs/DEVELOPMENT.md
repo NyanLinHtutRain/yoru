@@ -2,12 +2,11 @@
 
 Build stage, starting with phase 0. Commands are added here as the code that needs them lands.
 
-## Repositories (planned)
+## Repositories
 | Repo | What |
 |---|---|
-| `yoru` (this repo) | Docs and specs now; later the fork itself |
-| `yoru-engine` | The local engine service (may live in the fork as a package instead; see OPEN-QUESTIONS) |
-| `yoru-cloud` | Accounts, billing, model gateway (phase 5) |
+| `yoru` (this repo) | Docs, specs, the Code-OSS fork, and the engine in `src/vs/yoru/node/engine/` (D12, D21) |
+| `yoru-cloud` (planned) | Accounts, billing, model gateway (phase 5) |
 
 ## Fork strategy
 - Base: Code-OSS (`microsoft/vscode`, MIT). Pin a release, then merge each new upstream release on a fixed rhythm (monthly).
@@ -141,6 +140,22 @@ codesign --force --deep --sign - ../VSCode-darwin-arm64/YORU.app           # loc
 - Checked in the output: name `YORU`, bundle id `com.yoru.ide`, version 1.150.0, URL scheme `yoru`, `configurationDefaults` (telemetry off, YORU Dark), Open VSX gallery, built-in extensions `yoru-theme`, `theme-defaults` and the JavaScript debugger. The app launched, opened a folder and a file, and showed the mahogany theme and the placeholder icon.
 - Known gap: the packaged app still shows a Chat view ("Build with Agent") in the secondary side bar, although task 7 removed `defaultChatAgent` and set `chat.disableAIFeatures`. It sends nothing without a model, but OQ-19 decided to remove it. Tracked in `docs/OPEN-QUESTIONS.md` (OQ-22).
 
+## Run the engine
+The app does not start the engine yet (spec 02 task 22), and the `yoru engine` commands come with task 9. Until then, start it by hand. It stays in the foreground; Ctrl+C stops it.
+
+From source, after `pnpm run compile` or `pnpm run transpile-client`:
+```sh
+VSCODE_DEV=1 VSCODE_ESM_ENTRYPOINT=vs/yoru/node/engine/engineMain VSCODE_HANDLES_UNCAUGHT_ERRORS=true node out/bootstrap-fork.js
+```
+From the built app:
+```sh
+ELECTRON_RUN_AS_NODE=1 VSCODE_ESM_ENTRYPOINT=vs/yoru/node/engine/engineMain VSCODE_HANDLES_UNCAUGHT_ERRORS=true \
+  ../VSCode-darwin-arm64/YORU.app/Contents/MacOS/YORU ../VSCode-darwin-arm64/YORU.app/Contents/Resources/app/out/bootstrap-fork.js
+```
+- Set `ELECTRON_RUN_AS_NODE` only for the app. With plain Node it switches on Electron-only module loading and the start fails with `No such built-in module: node:original-fs`.
+- Add `--data-dir <absolute path>` to keep a test run away from `~/.yoru`. Files, exit codes and the import rule are in `src/vs/yoru/node/engine/README.md`.
+- Tests: `pnpm run test-node --runGlob 'vs/yoru/test/node/engine/*.test.js'` (about 3 seconds; needs `out/`).
+
 ## Smoke test
 Checked on 2026-12-24 (spec 01 tasks 17 and 17.1) against the ad-hoc signed macOS Apple Silicon build. Build and sign `YORU.app` first (above), then run with Node 24.22.3:
 
@@ -194,10 +209,11 @@ Checked automatically in CI by `src/vs/yoru/test/node/upstreamEditsRegister.test
 | `product.json` | YORU product identity (names, app/data folders, server/tunnel names, bundle/desktop/Windows IDs, URL protocol, issues URL, `licenseUrl` / `serverLicenseUrl`), Open VSX `extensionsGallery` and `linkProtectionTrustedDomains`, `configurationDefaults` (`telemetry.telemetryLevel: "off"`, `chat.disableAIFeatures: true`, `workbench.colorTheme: "YORU Dark"`, `extensions.verifySignature: false`), removal of `defaultChatAgent` (D19) and Microsoft/Copilot network service entries (`voiceWsUrl`, `webviewContentExternalBaseUrlTemplate`, `trustedExtensionAuthAccess`, `agentsTelemetryAppName`, and `GitHub.copilot-chat` from `builtInExtensionsEnabledWithAutoUpdates`). Keep YORU's fields on upstream merges while taking upstream's structural additions. | 0 |
 | `build/hygiene.ts` | Allow `extensionsGallery` in `product.json` when all non-empty URLs point to Open VSX (`https://open-vsx.org/`), while still rejecting other gallery hosts; require YORU's MIT copyright header (D18) on files under `src/vs/yoru/` and `extensions/yoru-*/`. Keep both checks on upstream merges. | 0 |
 | `build/lib/git.ts` | Resolve git worktree `.git` pointer files (`gitdir:` and `commondir`) in `getVersion()` so packaged builds from git worktrees populate `commit` in `product.json` and load ASAR modules (such as `@xterm/xterm`). Keep this worktree resolution on upstream merges unless upstream adds it. | 0 |
+| `build/next/index.ts` | One entry point, `vs/yoru/node/engine/engineMain`, so the packaged app contains the engine process. Keep this line in `desktopEntryPoints` on upstream merges. | 1 |
 | `resources/darwin/code.icns` | Replaced upstream binary with generated placeholder mahogany `Y` macOS app icon (colours from `docs/DESIGN-SYSTEM.md`; final logo is OQ-02). Drives Dock, Finder, native macOS About dialog, and DMG icon. Keep ours on upstream merges. | 0 |
 | `src/vs/workbench/browser/media/code-icon.svg` | Replaced upstream Code-OSS SVG with generated placeholder mahogany `Y` SVG for in-workbench surfaces (Welcome tab, banners, update tooltip, custom titlebar). Keep ours on upstream merges. | 0 |
 | `src/vs/workbench/workbench.common.main.ts` | Single import line for `../yoru/browser/yoru.contribution.js`, the workbench entry point off which all YORU workbench code hangs. Keep this import on upstream merges. | 0 |
-| `eslint.config.js` | Allow `src/vs/workbench/workbench.common.main.ts` to import `vs/yoru/browser/yoru.contribution.js`, add `local/code-import-patterns` layer rules for `src/vs/yoru/~`, and require YORU's MIT copyright header (D18) on files under `src/vs/yoru/` and `extensions/yoru-*/`. Keep these blocks on upstream merges. | 0 |
+| `eslint.config.js` | Allow `src/vs/workbench/workbench.common.main.ts` to import `vs/yoru/browser/yoru.contribution.js`, add `local/code-import-patterns` layer rules for `src/vs/yoru/~` and, before it, stricter ones for the engine (`src/vs/yoru/common/engine/**`, `src/vs/yoru/node/engine/**`; D21), and require YORU's MIT copyright header (D18) on files under `src/vs/yoru/` and `extensions/yoru-*/`. Keep these blocks on upstream merges. | 0 |
 | `src/vs/base/common/product.ts` | Add optional `configurationDefaults` property to `IProductConfiguration` so `product.json` can declare default setting overrides. Keep this field on upstream merges. | 0 |
 | `src/vs/platform/configuration/common/configurationRegistry.ts` | Register `product.configurationDefaults` (with `donotCache: true`) when `configurationRegistry` initializes so product defaults apply in every process (main, renderer, shared process, CLI, server). Keep this block on upstream merges. | 0 |
 | `src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts` | Guard `this.productService.defaultChatAgent` before reading `extensionId` when uninstalling extensions, so removing `defaultChatAgent` from `product.json` (D19) does not throw. Keep this guard on upstream merges. | 0 |
