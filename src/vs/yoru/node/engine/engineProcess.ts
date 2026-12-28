@@ -52,6 +52,7 @@ export class EngineProcess {
 			if (await isOpenToOthers(dataDir)) {
 				log.warn(`other users of this computer can open ${dataDir}; run "chmod 700" on it`);
 			}
+			await log.flush();
 			return new EngineProcess(paths, lock, log);
 		} catch (error) {
 			await log?.close();
