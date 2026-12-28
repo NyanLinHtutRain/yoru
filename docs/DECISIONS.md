@@ -67,3 +67,11 @@ The owner approved the documented defaults for these, so they are decided:
 ## D20: Merge rights for spec 01 (2026-12-20)
 The owner allows the agent to merge spec 01 PRs when the required check passes. The owner reviews PRs for CI configuration (tasks 4 and 18) and for network behaviour (task 7) before they merge. Work runs in waves: tasks 5 to 11 and 12 to 15 go to `agy` through `agent-task`; tasks 4 and 16 to 19 are done by the orchestrating agent. The agent reports at the end of each wave, or at once on a failure.
 
+## D21: Spec 02 task list approved, with its defaults (2026-12-28)
+The owner approved `.kiro/specs/02-engine/tasks.md` (24 tasks) and these defaults:
+- **OQ-24:** the engine's code lives in `src/vs/yoru/node/engine/`, with shared types in `src/vs/yoru/common/engine/`. It imports only `vs/base` and those types, so it can be split out later (D12). Its data lives in `~/.yoru/engine`.
+- **OQ-25:** until spec 05 exists, a fixed built-in rule set applies: the denials of 05-3 and the risk patterns in spec 05's design. Policy files and their UI stay in phase 4.
+- **OQ-26:** the engine merges only in repos where the user turned merging on. Everywhere else a green PR gets `needs-review`.
+- **OQ-27:** named locks and `yoru lock` are in phase 1. Locks declared in a policy file come with spec 05.
+- **OQ-28:** D20 covers spec 01 only. Every spec 02 PR waits for the owner until the owner says otherwise.
+- **OQ-29:** the agent commits; the engine rebases, checks, reviews, pushes and opens the PR.
