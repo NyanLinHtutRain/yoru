@@ -76,7 +76,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 1
   - _Requirements: 02-1_
 
-- [ ] 4. Task states and dependency graph
+- [x] 4. Task states and dependency graph
   - Branch `feat/engine-state-machine`.
   - Pure logic, no input or output: the ten states of 02-1, the allowed moves from `design.md`, and a reason on every move to stopped or failed. An illegal move throws.
   - Dependencies: which tasks are ready, cycles rejected with the cycle named, and dependents stopped with the reason when a dependency is closed unmerged or ends without a PR.

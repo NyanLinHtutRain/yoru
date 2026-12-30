@@ -19,6 +19,8 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineStore.ts` | Opens the database; creates, backs up and upgrades it |
 | `engineSchema.ts` | The tables, as a list of upgrade steps |
 | `engineDatabase.ts` | SQLite with promises and transactions |
+| `engineTaskMoves.ts` | Which state a task can go to from which |
+| `engineTaskGraph.ts` | Which waiting tasks can start, and which never will |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -55,6 +57,14 @@ The tables and what they are for are in `design.md` of spec 02. Code that needs 
 - An upgrade happens completely or not at all. If it fails, the engine does not start and the database is as it was.
 - Inside `transaction(...)`, use the object you are given, not the database. Everyone else waits until the transaction ends.
 - To go back to an older YORU after an upgrade: stop the engine, move `engine.db` away together with `engine.db-wal` and `engine.db-shm` if they exist, and rename the backup of the older version to `engine.db`. Whatever happened after the upgrade is then missing.
+
+## Task states
+
+The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.md` of spec 02 has the drawing of the moves between them.
+
+- Call `assertTaskMove` before storing a new state. It throws on a move that is not in the drawing, and on `failed` or `stopped` without a reason.
+- `TaskGraph` refuses tasks that depend on each other in a circle and names them. `ready()` gives the waiting tasks that can start. `blocked()` gives the ones to stop, each with the reason.
+- Neither reads or writes anything. The caller loads the tasks and stores the result.
 
 ## Exit codes
 
