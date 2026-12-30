@@ -154,7 +154,7 @@ ELECTRON_RUN_AS_NODE=1 VSCODE_ESM_ENTRYPOINT=vs/yoru/node/engine/engineMain VSCO
 ```
 - Set `ELECTRON_RUN_AS_NODE` only for the app. With plain Node it switches on Electron-only module loading and the start fails with `No such built-in module: node:original-fs`.
 - Add `--data-dir <absolute path>` to keep a test run away from `~/.yoru`. Files, exit codes and the import rule are in `src/vs/yoru/node/engine/README.md`.
-- Tests: `pnpm run test-node --runGlob 'vs/yoru/test/node/engine/*.test.js'` (about 5 seconds; needs `out/`).
+- Tests: `pnpm run test-node --runGlob 'vs/yoru/test/node/engine/*.test.js'` (about 30 seconds; needs `out/`).
 
 ## Smoke test
 Checked on 2026-12-24 (spec 01 tasks 17 and 17.1) against the ad-hoc signed macOS Apple Silicon build. Build and sign `YORU.app` first (above), then run with Node 24.22.3:

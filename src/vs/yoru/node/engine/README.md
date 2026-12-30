@@ -23,6 +23,9 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineTaskGraph.ts` | Which waiting tasks can start, and which never will |
 | `engineWorktrees.ts` | The pool of git worktrees that tasks work in |
 | `engineGit.ts` | Runs git |
+| `engineAdapter.ts` | What an adapter for an agent has to provide |
+| `engineAgentProcess.ts` | Runs an agent that prints its events line by line |
+| `engineProcessTree.ts` | Finds and ends every process that an agent started |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -78,6 +81,20 @@ The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.
 - After a squash merge git cannot tell that the commits were merged, so the caller passes the last commit of the pull request.
 - The repo's git hooks do not run when the engine runs git: an agent could have written them.
 - The pool never deletes a worktree, a branch or a file. To remove a worktree by hand, use `git worktree remove` in the repo.
+
+## Agents
+
+Each agent program has an adapter (`IAgentAdapter`). Its `start` never throws: everything that happens is in the session's `events`, and the last one is always `done`. The events are in [`engineAgent.ts`](../../common/engine/engineAgent.ts).
+
+- For an agent that prints its events line by line, an adapter is its arguments and a function that turns one line into events. `startAgentProcess` does the rest. For JSON lines, use `parseJsonObject`.
+- Give the prompt as `input`, not in `args`: other users of the computer can see arguments.
+- The agent gets the engine's environment, without the variables that belong to the engine's own process or that point git at another repository.
+- `stop` asks the agent and everything it started to end, and kills what still runs after 5 seconds. The same happens when the agent ends by itself and leaves something running.
+- One kind of process can escape on macOS: a program of the system itself, such as `/bin/bash`, that was started in the background by a shell that has ended, and that works outside the worktree.
+- `readAnswer` reads the text of a `text` run. No answer is an error, never an empty text.
+- `events` can contain secrets that the agent printed. Mask them before you store or log anything (task 7).
+
+Tests use `FakeAdapter` in `src/vs/yoru/test/node/engine/fakeAdapter.ts`: a real process that writes files, runs commands, prints, fails, hangs or runs out of quota, as its script says.
 
 ## Exit codes
 

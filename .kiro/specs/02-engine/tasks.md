@@ -94,7 +94,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 3
   - _Requirements: 02-2_
 
-- [ ] 6. Adapter interface, process runner and fake adapter
+- [x] 6. Adapter interface, process runner and fake adapter
   - Branch `feat/engine-adapter-api`.
   - The `AgentAdapter` and `AgentSession` interfaces from `design.md`, plus a text-only mode (prompt in, text out, no tools) for reviews and summaries.
   - A process runner: start in the worktree, read streams line by line, stop the whole process tree, and detect a missing or logged-out agent with a message that says what to do.

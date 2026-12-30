@@ -46,18 +46,23 @@ Per repo, a pool of worktrees under the user's app data folder. Acquire: reuse a
 - The branch is `<type>/<title>` in lower case with only letters, digits and dashes, plus a number if it exists here or on the remote. The remote is `origin`.
 
 ## Adapters
-Interface:
+The interface, shortened. The full one is in `src/vs/yoru/node/engine/engineAdapter.ts` and `src/vs/yoru/common/engine/engineAgent.ts`.
 ```ts
-interface AgentAdapter {
+interface IAgentAdapter {
   id: 'yoru' | 'agy' | 'claude' | 'opencode' | 'codex' | 'kiro' | `acp:${string}`;
-  capabilities(model: string): Capabilities;      // mcp, vision, maxContext, ...
-  start(run: RunSpec): AgentSession;               // cwd = worktree, prompt, model, policy files
+  capabilities(model): IAgentCapabilities;         // mcp, vision, maxContext
+  start(run: IAgentRun): IAgentSession;            // mode, cwd = worktree, prompt, model, session to resume
 }
-interface AgentSession {
-  events: AsyncIterable<AgentEvent>;               // message, tool_call, file_write, command, usage, error, done
+interface IAgentSession {
+  events: AsyncIterable<AgentEvent>;               // session, message, tool_call, file_read, file_write, command, usage, output, error, done
   stop(): Promise<void>; pause?(): Promise<void>; resume?(): Promise<void>;
 }
 ```
+- `mode` is `work`, or `text` for reviews and summaries: prompt in, text out, no tools.
+- `done` is always the last event: finished, failed or stopped. An `error` event says whether the agent is not installed, signed out or out of quota, and what to do.
+- Nothing an agent prints is lost, and nothing it prints can end a run: a line that is not in its format becomes an `output` event.
+- When a run ends, for whatever reason, every process the agent started ends too, so that nothing goes on in the worktree. How they are found is in `src/vs/yoru/node/engine/engineProcessTree.ts`.
+- Task 7 adds the policy files to `IAgentRun`.
 - Prefer ACP where the agent supports it (structured events, permission requests, pause and resume).
 - Otherwise headless mode with JSON streaming: `agy -p --output-format stream-json`, `claude -p --output-format stream-json`, `opencode run`.
 - Lessons from the current scripts: run models that cannot load an MCP server's tools without that server; give each agent explicit access to worktree and repo folders so background runs are never auto-rejected.
