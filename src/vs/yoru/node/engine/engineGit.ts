@@ -22,6 +22,15 @@ const REPOSITORY_VARIABLES = [
 	'GIT_REPLACE_REF_BASE', 'GIT_SHALLOW_FILE', 'GIT_WORK_TREE',
 ];
 
+/** A copy of an environment in which git uses the repository of the folder it runs in. */
+export function withoutRepository(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	const env = { ...environment };
+	for (const name of REPOSITORY_VARIABLES) {
+		delete env[name];
+	}
+	return env;
+}
+
 /**
  * Runs git in a folder and gives what it printed. It never asks for a password: nobody would see it.
  *
@@ -32,10 +41,7 @@ const REPOSITORY_VARIABLES = [
  * @throws {GitError}
  */
 export function git(folder: string, args: readonly string[], timeout = 0): Promise<string> {
-	const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' };
-	for (const name of REPOSITORY_VARIABLES) {
-		delete env[name];
-	}
+	const env: NodeJS.ProcessEnv = { ...withoutRepository(process.env), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' };
 	return new Promise((resolve, reject) => {
 		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
 			if (!error) {
