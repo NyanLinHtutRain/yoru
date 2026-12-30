@@ -33,6 +33,9 @@ any -> failed | stopped
 ```
 - waiting: has unmerged dependencies.
 - queued: ready, no free slot (per-agent or total limit).
+- "any" is every state in which the task is not over. merged, failed and stopped are ends: no move leaves them yet (OQ-30).
+- A failed or stopped task with an open PR does not stop the tasks that depend on it, because a person can still merge that PR. They are stopped when the PR is closed, or at once if there is no PR (02-1).
+- The moves are in `src/vs/yoru/node/engine/engineTaskMoves.ts`. Change both together.
 
 ## Worktree pool
 Per repo, a pool of worktrees under the user's app data folder. Acquire: reuse a free clean worktree, reset to the latest default branch, create the task branch; else create one. Release: only when clean and merged or closed. Same behaviour as the owner's current treehouse-based scripts.
