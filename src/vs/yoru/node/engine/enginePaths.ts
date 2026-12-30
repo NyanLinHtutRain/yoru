@@ -20,6 +20,8 @@ export interface IEnginePaths {
 	/** Where clients connect. */
 	readonly socketFile: string;
 	readonly logFile: string;
+	/** The worktrees that tasks work in. */
+	readonly worktreesDir: string;
 }
 
 /**
@@ -37,5 +39,6 @@ export function getEnginePaths(dataDir: string): IEnginePaths {
 		databaseFile: join(dataDir, 'engine.db'),
 		socketFile: join(dataDir, 'engine.sock'),
 		logFile: join(dataDir, 'logs', 'engine.log'),
+		worktreesDir: join(dataDir, 'worktrees'),
 	};
 }

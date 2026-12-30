@@ -21,6 +21,8 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineDatabase.ts` | SQLite with promises and transactions |
 | `engineTaskMoves.ts` | Which state a task can go to from which |
 | `engineTaskGraph.ts` | Which waiting tasks can start, and which never will |
+| `engineWorktrees.ts` | The pool of git worktrees that tasks work in |
+| `engineGit.ts` | Runs git |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -35,6 +37,7 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engine.json` | Pid and start time of the running engine, for messages only |
 | `engine.db` | Tasks, runs, events and the audit log. While the engine runs, and after a crash, the latest changes are in `engine.db-wal`, so copy the files together. |
 | `engine.db.v<N>.backup` | The database as it was before the upgrade from version N |
+| `worktrees/<repo id>/<number>/<repo name>` | The worktrees of the tasks. Git lists them too: `git worktree list` in the repo. |
 | `engine.sock` | Where clients connect. Only this user can. |
 | `logs/engine.log` | Current log. `engine.1.log` to `engine.4.log` are older; each is at most 5 MB. |
 
@@ -65,6 +68,16 @@ The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.
 - Call `assertTaskMove` before storing a new state. It throws on a move that is not in the drawing, and on `failed` or `stopped` without a reason.
 - `TaskGraph` refuses tasks that depend on each other in a circle and names them. `ready()` gives the waiting tasks that can start. `blocked()` gives the ones to stop, each with the reason.
 - Neither reads or writes anything. The caller loads the tasks and stores the result.
+
+## Worktrees
+
+`WorktreePool.acquire` gives a task its own worktree on a new branch from the latest default branch of `origin`. `release` puts it back into the pool.
+
+- `tasks.worktree` says which task has which worktree. A worktree that no task has is free.
+- `release` refuses while there are uncommitted changes, or commits that are neither on the default branch nor in a pull request that was merged or closed. The task then keeps its worktree, and the caller gets the reason.
+- After a squash merge git cannot tell that the commits were merged, so the caller passes the last commit of the pull request.
+- The repo's git hooks do not run when the engine runs git: an agent could have written them.
+- The pool never deletes a worktree, a branch or a file. To remove a worktree by hand, use `git worktree remove` in the repo.
 
 ## Exit codes
 
