@@ -86,7 +86,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 ### Running tasks
 
-- [ ] 5. Worktree pool
+- [x] 5. Worktree pool
   - Branch `feat/engine-worktrees`.
   - Per repo: reuse a clean free worktree or create one, reset it to the latest default branch, and create `<type>/<name>` (add a number if the branch exists). Reference behaviour: the owner's `treehouse`. The pool is separate from treehouse's, so both can run on one Mac.
   - A worktree with uncommitted changes or unmerged commits is never reset, reused or deleted. A squash-merged PR counts as merged, so check the PR state as well as git history.

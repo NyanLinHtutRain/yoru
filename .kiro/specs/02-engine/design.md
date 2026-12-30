@@ -39,6 +39,11 @@ any -> failed | stopped
 
 ## Worktree pool
 Per repo, a pool of worktrees under the user's app data folder. Acquire: reuse a free clean worktree, reset to the latest default branch, create the task branch; else create one. Release: only when clean and merged or closed. Same behaviour as the owner's current treehouse-based scripts.
+- The pool is separate from treehouse's. A worktree is free when no task has it (`tasks.worktree`).
+- "Merged or closed" is checked at release: every commit must be on the default branch, or in the task's PR once that is merged or closed. The worktree is then parked on the default branch, and the task's branch stays with its commits. So a free worktree never has unmerged commits, also after a PR that was closed without merging.
+- Acquire checks a free worktree again and leaves it alone if somebody worked in it or locked it.
+- Ignored files, such as installed dependencies, stay for the next task.
+- The branch is `<type>/<title>` in lower case with only letters, digits and dashes, plus a number if it exists here or on the remote. The remote is `origin`.
 
 ## Adapters
 Interface:
