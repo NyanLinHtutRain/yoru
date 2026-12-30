@@ -305,6 +305,18 @@ suite('YORU engine worktrees', function () {
 		assert.strictEqual((await pool.acquire(taskId)).branch, 'feat/one');
 	});
 
+	test('hooks of the repository do not run', async () => {
+		const ran = join(folder, 'hook-ran');
+		await fs.promises.writeFile(join(repo, '.git', 'hooks', 'post-checkout'), `#!/bin/sh\ntouch '${ran}'\nexit 1\n`, { mode: 0o755 });
+
+		const { path } = await pool.acquire(await addTask('One'));
+		await pool.release(1);
+
+		assert.deepStrictEqual(await pool.acquire(await addTask('Two')), { path, branch: 'feat/two' });
+		assert.deepStrictEqual(warnings, []);
+		await assert.rejects(fs.promises.access(ran), /ENOENT/);
+	});
+
 	test('an unknown task is refused', async () => {
 		await assert.rejects(pool.acquire(99), /Task 99 does not exist/);
 	});

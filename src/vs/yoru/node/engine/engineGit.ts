@@ -25,6 +25,9 @@ const REPOSITORY_VARIABLES = [
 /**
  * Runs git in a folder and gives what it printed. It never asks for a password: nobody would see it.
  *
+ * Hooks of the repository do not run. An agent could have written them, and the engine would run them
+ * outside the agent's limits. A failing one would also make a finished command look failed.
+ *
  * @param timeout In milliseconds. For commands that use the network, which can hang.
  * @throws {GitError}
  */
@@ -34,7 +37,7 @@ export function git(folder: string, args: readonly string[], timeout = 0): Promi
 		delete env[name];
 	}
 	return new Promise((resolve, reject) => {
-		const child = execFile('git', ['-C', folder, ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
 			if (!error) {
 				resolve(stdout);
 				return;

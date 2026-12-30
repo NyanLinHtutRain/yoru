@@ -76,6 +76,7 @@ The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.
 - `tasks.worktree` says which task has which worktree. A worktree that no task has is free.
 - `release` refuses while there are uncommitted changes, or commits that are neither on the default branch nor in a pull request that was merged or closed. The task then keeps its worktree, and the caller gets the reason.
 - After a squash merge git cannot tell that the commits were merged, so the caller passes the last commit of the pull request.
+- The repo's git hooks do not run when the engine runs git: an agent could have written them.
 - The pool never deletes a worktree, a branch or a file. To remove a worktree by hand, use `git worktree remove` in the repo.
 
 ## Exit codes
