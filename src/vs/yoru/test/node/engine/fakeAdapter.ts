@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { fileURLToPath } from 'url';
+import { hasKey } from '../../../../base/common/types.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { AgentEvent, AgentId, IAgentCapabilities } from '../../../common/engine/engineAgent.js';
 import { IAgentAdapter, IAgentRun, IAgentSession } from '../../../node/engine/engineAdapter.js';
@@ -58,12 +59,12 @@ export class FakeAdapter implements IAgentAdapter {
 	start(run: IAgentRun): IAgentSession {
 		this.runs.push(run);
 		const steps = typeof this.script === 'function' ? this.script(run) : this.script;
-		if (run.mode === 'text' && steps.some(step => 'write' in step || 'run' in step)) {
+		if (run.mode === 'text' && steps.some(step => hasKey(step, { write: true }) || hasKey(step, { run: true }))) {
 			throw new Error('The script uses tools in a run that must not have any.');
 		}
 		const session: FakeStep = { event: { type: 'session', id: run.resume ?? generateUuid() } };
 		const program = { name: 'The fake agent', command: process.execPath, install: 'Install Node.', signIn: 'Sign in to it.' };
 		const args = [fileURLToPath(new URL('./fakeAgent.js', import.meta.url)), JSON.stringify([session, ...steps])];
-		return startAgentProcess(program, { args, cwd: run.cwd, input: run.prompt }, line => [parseJsonObject<AgentEvent>(line)], this.options);
+		return startAgentProcess(program, { args, cwd: run.cwd, input: run.prompt }, line => [parseJsonObject(line) as unknown as AgentEvent], this.options);
 	}
 }

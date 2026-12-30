@@ -37,7 +37,7 @@ suite('YORU engine agents', function () {
 	});
 
 	/** Starts a small Node program as the agent. */
-	function start(code: string, command: Partial<IAgentCommand> = {}, parse: AgentLineParser = line => [parseJsonObject<AgentEvent>(line)], program = NODE): IAgentSession {
+	function start(code: string, command: Partial<IAgentCommand> = {}, parse: AgentLineParser = line => [parseJsonObject(line) as unknown as AgentEvent], program = NODE): IAgentSession {
 		return keep(startAgentProcess(program, { args: ['-e', code], cwd: folder, ...command }, parse, { grace: 500 }));
 	}
 

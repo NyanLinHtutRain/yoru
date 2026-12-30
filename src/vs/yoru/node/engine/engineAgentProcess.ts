@@ -45,13 +45,16 @@ export interface IAgentCommand {
  */
 export type AgentLineParser = (line: string) => readonly AgentEvent[];
 
-/** For parsers of agents that print one JSON object per line. Throws for everything else, `123` and `null` included. */
-export function parseJsonObject<T extends object>(line: string): T {
+/**
+ * For parsers of agents that print one JSON object per line. Throws for everything else, `123` and `null`
+ * included. The parser still has to check that the object is one it knows.
+ */
+export function parseJsonObject(line: string): Record<string, unknown> {
 	const value: unknown = JSON.parse(line);
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
 		throw new Error('Not a JSON object');
 	}
-	return value as T;
+	return value as Record<string, unknown>;
 }
 
 export interface IAgentProcessOptions {
