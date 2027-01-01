@@ -85,12 +85,12 @@ suite('YORU engine store', function () {
 		assert.deepStrictEqual(columns, {
 			audit: 'id ts task_id run_id actor action target detail',
 			batches: 'id name created_at summary_path',
-			events: 'seq run_id ts type payload',
+			events: 'seq run_id ts type payload task_id',
 			locks: 'name holder_run_id since',
 			repos: 'id path remote default_branch policy_ref',
 			runs: 'id task_id kind agent model profile_ref session_id started_at ended_at exit tokens_in tokens_out cost',
 			task_deps: 'task_id depends_on_task_id',
-			tasks: 'id repo_id batch_id spec_ref tracker_ref title prompt type agent_hint model_hint state stop_reason branch worktree pr_number head_sha created_at',
+			tasks: 'id repo_id batch_id spec_ref tracker_ref title prompt type agent_hint model_hint state stop_reason branch worktree pr_number head_sha created_at resume_run_id',
 		});
 		assert.strictEqual(await versionOf(database), ENGINE_SCHEMA.length);
 		assert.deepStrictEqual(logged, [`engine database created (version ${ENGINE_SCHEMA.length})`]);

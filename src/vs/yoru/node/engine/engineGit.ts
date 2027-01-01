@@ -75,6 +75,6 @@ export async function isAncestor(folder: string, commit: string, of: string): Pr
 }
 
 /** Git repeats the address of a remote in its messages, and some addresses have a token in them. */
-function withoutCredentials(text: string): string {
+export function withoutCredentials(text: string): string {
 	return text.replace(/(\w:\/\/)[^\s/]+@/g, '$1');
 }

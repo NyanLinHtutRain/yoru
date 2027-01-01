@@ -18,6 +18,7 @@ const ALLOWED = [
 	'fixing -> waiting_ci', 'fixing -> failed', 'fixing -> stopped',
 	'merging -> merged', 'merging -> needs_review', 'merging -> failed', 'merging -> stopped',
 	'needs_review -> merged', 'needs_review -> failed', 'needs_review -> stopped',
+	'failed -> waiting', 'stopped -> waiting',
 ];
 
 function status(state: TaskState, reason = 'because'): TaskStatus {

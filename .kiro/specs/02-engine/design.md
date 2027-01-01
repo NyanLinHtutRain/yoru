@@ -9,10 +9,10 @@
 | Table | Key fields |
 |---|---|
 | repos | id, path, remote, default_branch, policy_ref |
-| tasks | id, repo_id, batch_id, spec_ref, tracker_ref (02-5), title, prompt, type, agent_hint, model_hint, state, stop_reason (02-1), branch, worktree, pr_number, head_sha (02-7), created_at |
+| tasks | id, repo_id, batch_id, spec_ref, tracker_ref (02-5), title, prompt, type, agent_hint, model_hint, state, stop_reason (02-1), branch, worktree, pr_number, head_sha (02-7), resume_run_id (the run whose conversation the next run continues), created_at |
 | task_deps | task_id, depends_on_task_id |
 | runs | id, task_id, kind (work, ci_fix, merge, review), agent, model, profile_ref (spec 07), session_id (to resume), started_at, ended_at, exit, tokens_in, tokens_out, cost (US dollars) |
-| events | seq (across the whole engine), run_id, ts, type, payload (json) |
+| events | seq (across the whole engine), task_id, run_id, ts, type, payload (json) |
 | batches | id, name, created_at, summary_path |
 | locks | name, holder_run_id, since |
 | audit | id, ts, task_id, run_id (05-6), actor, action, target, detail |
@@ -30,12 +30,24 @@ waiting -> queued -> running -> waiting_ci -> merging -> merged
                           \         v  |           -> needs_review -> merged | stopped
                            \-> fixing --+
 any -> failed | stopped
+failed | stopped -> waiting   (retry, resume)
 ```
 - waiting: has unmerged dependencies.
 - queued: ready, no free slot (per-agent or total limit).
-- "any" is every state in which the task is not over. merged, failed and stopped are ends: no move leaves them yet (OQ-30).
+- "any" is every state in which the task is not over. merged is an end. A failed or stopped task starts again only when the user retries or resumes it, and then waits for its dependencies like a new one. More moves come with later tasks (OQ-30).
 - A failed or stopped task with an open PR does not stop the tasks that depend on it, because a person can still merge that PR. They are stopped when the PR is closed, or at once if there is no PR (02-1).
 - The moves are in `src/vs/yoru/node/engine/engineTaskMoves.ts`. Change both together.
+
+## Scheduler
+After every change of a task, whatever caused it, the scheduler looks at all tasks again: it stops the ones whose dependencies will never be merged, queues the ones that are ready, and gives free slots to queued tasks in the order of their ids. It is in `src/vs/yoru/node/engine/engineScheduler.ts`.
+- A task has its slot from before it is `running` until after it has left that state. So waiting for CI uses none. A task whose agent is full does not hold up the next one.
+- **Pause**: the task stays `running`, is marked as paused, and keeps its slot, so that it can go on at once. An agent that cannot pause is ended, and resuming starts a new run that continues its conversation. Stopping a task is the way to free the slot.
+- **Stop** ends the agent and everything it started. The worktree stays as it is.
+- **Resume** of a failed or stopped task continues the conversation of its last run, with the same agent and model. **Retry** starts a new conversation with the task's prompt. Both use the worktree that the task has, with the work in it.
+- When the engine stops, its running tasks are stopped and can be resumed. Waiting and queued tasks go on with the next engine.
+- Until the router exists (task 13), a task that names no agent goes to the first one the engine has. Until pull requests exist (task 15), a task ends as `stopped` when its agent is done, and says where the work is.
+- Each event is stored before clients get it. A text of more than about a million characters is cut in events.
+- Known secrets are masked in a task's title and prompt when it is added, so an agent never gets them (AGENTS.md hard rule 4).
 
 ## Worktree pool
 Per repo, a pool of worktrees under the user's app data folder. Acquire: reuse a free clean worktree, reset to the latest default branch, create the task branch; else create one. Release: only when clean and merged or closed. Same behaviour as the owner's current treehouse-based scripts.

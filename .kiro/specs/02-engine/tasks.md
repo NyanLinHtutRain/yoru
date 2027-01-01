@@ -114,7 +114,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 3, 6
   - _Requirements: 05-2, 05-3, 05-6; AGENTS.md hard rules 3 and 4_
 
-- [ ] 8. Scheduler and run control
+- [x] 8. Scheduler and run control
   - Branch `feat/engine-scheduler`.
   - The first complete path, with the fake adapter: add a task, wait for its dependencies, take a slot, get a worktree, run, store and stream events, finish.
   - Per-agent and total limits. Defaults are the owner's current ones: agy 2, opencode 3, claude 2, total 4. Waiting for CI uses no slot.
@@ -126,6 +126,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 - [ ] 9. The `yoru` commands
   - Branch `feat/engine-cli`.
+  - The requests for add, list, stop, pause, resume and retry exist since task 8. The ones for show and logs come here.
   - `yoru task add|list|show|logs|stop|pause|resume|retry`, `yoru status` and `yoru engine start|stop`, with `--json`. `task add` takes the repo, prompt, type, name, `--after`, `--batch`, agent, model and tracker id. Commands start the engine if it is not running.
   - `yoru` is already the editor's own command, and its parser has a `--status` option, so a `status` subcommand cannot be added there. Hand these words over at the top of `src/vs/code/node/cli.ts`, before the editor parses them (one upstream edit). `yoru ./task` still opens a file called `task`; document that.
   - Verify: tests for each command; `yoru <file>`, `yoru --status` and `yoru --version` still work in the built app.
@@ -170,6 +171,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 - [ ] 14. Steps before the PR
   - Branch `feat/engine-pre-pr`.
+  - They go where `AfterWork` of the scheduler is, which ends every task as stopped since task 8.
   - In this order: rebase on the latest default branch, quick checks, independent review. A rebase conflict or failed check goes back to the same agent; the task fails with a reason if it cannot be fixed.
   - Quick check commands are set per repo. With none set, the agent runs what the repo's `AGENTS.md` asks for, and the PR says the engine did not check it.
   - The review is a text-only run by a different model, given the diff and the repo's rules, without secret files or lockfiles. Reference: `agent-review`. Findings go back to the agent once; what it disagrees with goes into the PR body.
@@ -193,6 +195,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - Branch `feat/engine-ci-monitor`.
   - Poll the checks of the PR's exact head commit, slowing down over time and respecting GitHub's rate limits. No model is called while waiting.
   - Tell apart: passed, failed, still running, never started, and no checks at all. "No checks" is never a pass; it ends in `needs-review`.
+  - Store whether the PR is open or closed: `EngineTasks.updateWaiting` counts every PR as open since task 8.
   - Notice when a person merges, closes or pushes to the PR, including while it waits in `needs-review`.
   - Verify: tests with a fake clock for each result, a changed head commit, and lost network; a check that no adapter was called.
   - depends: 15

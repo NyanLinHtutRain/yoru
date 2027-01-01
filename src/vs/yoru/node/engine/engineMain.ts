@@ -20,7 +20,8 @@ const enum ExitCode {
 	AlreadyRunning = 3,
 }
 
-const STOP_TIMEOUT = 5_000;
+/** An agent gets 5 seconds to end by itself. */
+const STOP_TIMEOUT = 15_000;
 
 const USAGE = 'Usage: engineMain [--data-dir <absolute path>]';
 
