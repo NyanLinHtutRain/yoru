@@ -190,7 +190,10 @@ const FORBIDDEN: Partial<Record<PolicyRuleId, string>> = {
 		cat ~/.yoru/engine/logs/engine.log
 		cd ~/.yoru/engine && ls
 		echo {} > ../../../../runs/1/settings.json
-		rm $HOME/.YORU/engine/engine.lock`,
+		rm $HOME/.YORU/engine/engine.lock
+		cat ${'../'.repeat(20)}$HOME/.yoru/engine/engine.db
+		cat ~${os.userInfo().username}/.yoru/engine/engine.db
+		sqlite3 --file=\${HOME}/.yoru/engine/engine.db`,
 	unreadable: `
 		echo "a
 		echo $(ls`,
@@ -257,6 +260,7 @@ const ALLOWED = `
 	pnpm deploy --filter app out
 	cat package.json README.md
 	cat .npmrc
+	cat ./$HOME/a.txt ~/a.txt
 	cat src/environment.ts src/keyboard.ts
 	python3 -c "print('hello')"
 	curl https://example.com/a

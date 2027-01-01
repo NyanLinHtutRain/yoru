@@ -165,11 +165,18 @@ export function findCommandRule(text: string, context: IRuleContext): PolicyRule
 
 /** The rule that forbids reading or writing a file, if any. */
 export function findFileRule(path: string, context: IRuleContext): PolicyRuleId | undefined {
-	const expanded = resolve(context.cwd, path.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, os.homedir()));
+	const expanded = resolve(context.cwd, expandHome(path));
 	if (isSecretFile(expanded)) {
 		return 'secret_files';
 	}
 	return isInside(expanded, context.engineFolder) && !isInside(expanded, context.worktreesFolder) ? 'engine_files' : undefined;
+}
+
+/** As the shell does it: `~` and `~me` only at the start, `$HOME` anywhere, as in `../../../$HOME`. */
+function expandHome(path: string): string {
+	const [tilde] = /^~[^/]*/.exec(path) ?? [''];
+	return (tilde === '~' || tilde === `~${os.userInfo().username}` ? os.homedir() + path.slice(tilde.length) : path)
+		.replace(/\$(?:HOME\b|\{HOME\})/g, () => os.homedir());
 }
 
 /** macOS does not tell `~/.YORU` from `~/.yoru`. */
@@ -474,6 +481,7 @@ function findFileInWord(word: string, context: IRuleContext): PolicyRuleId | und
 	if (word.includes('\n')) {
 		return undefined;
 	}
+	word = expandHome(word);
 	const parts = /\s/.test(word) ? [word] : [word, ...word.split(/[=:@,*?{}[\]]+/)];
 	for (const part of parts) {
 		const rule = part && findFileRule(part, context);
