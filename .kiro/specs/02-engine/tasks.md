@@ -103,7 +103,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 1
   - _Requirements: 02-3_
 
-- [ ] 7. Built-in safety rules and audit log
+- [x] 7. Built-in safety rules and audit log
   - Branch `feat/engine-safety-defaults`. Gets `needs-review` (permissions).
   - One `PolicyGate` that every run, push and merge goes through, with the fixed rules of OQ-25. Spec 05 later replaces the rules, not the gate.
   - Per-run permission settings are generated outside the worktree and deleted after the run. An unattended permission request is always answered, never left waiting. An adapter lists the rules its agent cannot enforce, and the user sees that list.
@@ -183,7 +183,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - Branch `feat/engine-open-pr`.
   - A small GitHub interface over `gh`, with a fake for tests. Push the branch and open the PR. The body says what changed, why, how it was tested and what the review found, plus the tracker line (`Task: <id>`).
   - If the push worked and the engine died before saving the PR number, the next try finds the open PR and does not make a second one.
-  - Before a task starts, check that `gh` is installed and signed in and that the remote is on GitHub (D15).
+  - Before a task starts, check that `gh` is installed and signed in and that the remote is on GitHub (D15). Before the push, check that `origin` still has the address in `repos.remote`, because an agent can change it.
   - Update `design.md` pipeline step 1, which says the agent opens the PR (OQ-29).
   - Verify: tests for the body, tracker id, repeat after a crash, and `gh` signed out.
   - depends: 14
@@ -214,6 +214,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - The engine merges, not a model. It merges only if merging is on for the repo (OQ-26), every required check passed on that exact commit, and no risk rule matches. Pass the commit to `gh pr merge --match-head-commit`, so a later push cannot slip in.
   - Risk rules (OQ-25): path patterns and diff keywords for migrations, auth, money, infra and deleted data. This is a working check, not a stub: a stub that lets everything through would break D6. If the check itself fails, the result is `needs-review`.
   - `needs-review` adds the label and a comment with the reasons. No admin override, ever.
+  - `PolicyGate.merge` refuses everything since task 7; the rules go there.
   - After a merge or close, return the worktree and start waiting tasks.
   - Verify: tests for each risk area, merging off, a commit pushed after checks passed, a failed merge, and a PR merged by a person.
   - depends: 17
@@ -240,7 +241,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 - [ ] 21. Crash and restart recovery
   - Branch `feat/engine-recovery`.
-  - On start: mark interrupted runs as stopped, end leftover agent processes (checking they are really ours, because process ids get reused), free their locks and slots, and offer resume. Nothing resumes by itself.
+  - On start: mark interrupted runs as stopped, end leftover agent processes (checking they are really ours, because process ids get reused), free their locks and slots, and offer resume. Nothing resumes by itself. Then delete the settings folders in `runs/` that a crash left behind, not earlier: an agent that still runs may need its own.
   - Tasks waiting for CI or review carry on, since no agent was running. Each pipeline step can be repeated safely.
   - Verify: tests that kill the engine at every step, restart it, and find no lost commit, second PR or second merge.
   - depends: 18

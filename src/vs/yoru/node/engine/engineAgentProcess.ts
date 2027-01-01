@@ -35,6 +35,11 @@ export interface IAgentCommand {
 	readonly input?: string;
 	/** Added to the engine's own environment. */
 	readonly env?: NodeJS.ProcessEnv;
+	/**
+	 * Set it only when a test with the real agent shows that its settings still deny what they should in a
+	 * mode that skips permission requests. Without it, such a mode is refused.
+	 */
+	readonly denialsApplyWithoutRequests?: true;
 }
 
 /**
@@ -61,6 +66,9 @@ export interface IAgentProcessOptions {
 	/** How long the agent has to end after it was asked to, in milliseconds. */
 	readonly grace?: number;
 }
+
+/** Options of the known agents that turn their permission system off. */
+const SKIPS_PERMISSIONS = /^--?(?:dangerously|allow-dangerously|yolo|skip-permissions|no-permissions|full-auto)|bypassPermissions|danger-full-access/i;
 
 const DEFAULT_GRACE = 5_000;
 /** For the last output, when a process we could not find keeps the pipe open. */
@@ -115,6 +123,12 @@ class AgentProcess implements IAgentSession {
 			return { type: 'done', outcome: 'stopped' };
 		}
 		const fail = (problem: AgentProblem, message: string) => emit({ type: 'error', problem, message });
+
+		const skips = this.command.args.find(arg => SKIPS_PERMISSIONS.test(arg));
+		if (skips && !this.command.denialsApplyWithoutRequests) {
+			fail('other', `${this.program.name} was not started: with ${skips} the safety rules might not apply.`);
+			return { type: 'done', outcome: 'failed' };
+		}
 
 		const id = generateUuid();
 		let child: ChildProcess;

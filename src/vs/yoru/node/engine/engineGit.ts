@@ -31,11 +31,15 @@ export function withoutRepository(environment: NodeJS.ProcessEnv): NodeJS.Proces
 	return env;
 }
 
+/** In milliseconds, for commands that talk to the remote. */
+export const GIT_NETWORK_TIMEOUT = 5 * 60 * 1000;
+
 /**
  * Runs git in a folder and gives what it printed. It never asks for a password: nobody would see it.
  *
  * Hooks of the repository do not run. An agent could have written them, and the engine would run them
- * outside the agent's limits. A failing one would also make a finished command look failed.
+ * outside the agent's limits. A failing one would also make a finished command look failed. The same goes
+ * for the program in `core.fsmonitor`.
  *
  * @param timeout In milliseconds. For commands that use the network, which can hang.
  * @throws {GitError}
@@ -43,7 +47,7 @@ export function withoutRepository(environment: NodeJS.ProcessEnv): NodeJS.Proces
 export function git(folder: string, args: readonly string[], timeout = 0): Promise<string> {
 	const env: NodeJS.ProcessEnv = { ...withoutRepository(process.env), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' };
 	return new Promise((resolve, reject) => {
-		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
 			if (!error) {
 				resolve(stdout);
 				return;
@@ -55,6 +59,19 @@ export function git(folder: string, args: readonly string[], timeout = 0): Promi
 		});
 		child.stdin?.end();
 	});
+}
+
+/** Whether everything in `commit` is also in `of`. */
+export async function isAncestor(folder: string, commit: string, of: string): Promise<boolean> {
+	try {
+		await git(folder, ['merge-base', '--is-ancestor', commit, of]);
+		return true;
+	} catch (error) {
+		if (error instanceof GitError && error.exitCode === 1) {
+			return false;
+		}
+		throw error;
+	}
 }
 
 /** Git repeats the address of a remote in its messages, and some addresses have a token in them. */

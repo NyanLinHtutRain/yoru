@@ -13,14 +13,9 @@ import { git, GitError } from '../../../node/engine/engineGit.js';
 import { IEngineLog } from '../../../node/engine/engineLog.js';
 import { openEngineStore } from '../../../node/engine/engineStore.js';
 import { WorktreePool } from '../../../node/engine/engineWorktrees.js';
+import { isolateGit } from './testGit.js';
 
 const NOW = '2026-01-01T00:00:00.000Z';
-
-/** Not the settings of whoever runs the tests: they may sign commits or run hooks. */
-const GIT_ENVIRONMENT = {
-	GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
-	GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com',
-};
 
 suite('YORU engine worktrees', function () {
 	ensureNoDisposablesAreLeakedInTestSuite();
@@ -35,12 +30,11 @@ suite('YORU engine worktrees', function () {
 	let database: EngineDatabase;
 	let pool: WorktreePool;
 	let warnings: string[];
-	let environment: NodeJS.ProcessEnv;
+	let restoreGit: () => void;
 	const log: IEngineLog = { info: () => { }, warn: message => warnings.push(message), error: message => warnings.push(message) };
 
 	setup(async () => {
-		environment = { ...process.env };
-		Object.assign(process.env, GIT_ENVIRONMENT);
+		restoreGit = isolateGit();
 		folder = await fs.promises.realpath(await fs.promises.mkdtemp(join(os.tmpdir(), 'yoru-worktrees-')));
 		[remote, repo, elsewhere] = ['remote.git', 'app', 'elsewhere'].map(name => join(folder, name));
 		warnings = [];
@@ -58,13 +52,7 @@ suite('YORU engine worktrees', function () {
 	});
 
 	teardown(async () => {
-		for (const name of Object.keys(GIT_ENVIRONMENT)) {
-			if (environment[name] === undefined) {
-				delete process.env[name];
-			} else {
-				process.env[name] = environment[name];
-			}
-		}
+		restoreGit();
 		await database.close();
 		await fs.promises.rm(folder, { recursive: true, force: true });
 	});

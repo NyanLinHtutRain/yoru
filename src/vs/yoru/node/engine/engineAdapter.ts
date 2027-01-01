@@ -4,17 +4,42 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { AgentEvent, AgentId, AgentProblem, IAgentCapabilities, IAgentUsage } from '../../common/engine/engineAgent.js';
+import { AgentAction, PolicyDecision, PolicyRuleId } from '../../common/engine/enginePolicy.js';
 
 /** One agent program that the engine can drive. There is one adapter for each. */
 export interface IAgentAdapter {
 	readonly id: AgentId;
 	/** @param model `undefined` for the agent's own default */
 	capabilities(model: string | undefined): IAgentCapabilities;
-	/** Never throws. Whatever goes wrong, such as a missing program, is in the events. */
+	/** Translates the rules into the agent's own settings for one run. */
+	permissions(rules: IAgentRules): IAgentPermissions;
+	/**
+	 * Never throws. Whatever goes wrong, such as a missing program, is in the events.
+	 *
+	 * Only for `AgentRunner`, which puts the rules around it.
+	 */
 	start(run: IAgentRun): IAgentSession;
 }
 
-export interface IAgentRun {
+/** The rules for one run, for an agent that compares commands and paths with patterns itself. */
+export interface IAgentRules {
+	/** In `text` mode, forbid every tool. */
+	readonly mode: IAgentRequest['mode'];
+	/** Commands to forbid. `*` stands for any text. */
+	readonly commands: readonly { readonly rule: PolicyRuleId; readonly pattern: string }[];
+	/** Files that must be neither read nor written, as glob patterns. */
+	readonly files: readonly { readonly rule: PolicyRuleId; readonly pattern: string }[];
+}
+
+export interface IAgentPermissions {
+	/** The settings files, by name. They go to `settingsDir` of the run. */
+	readonly files: Readonly<Record<string, string>>;
+	/** Rules that neither these settings nor permission requests can enforce. The user gets to see them. */
+	readonly notEnforced: readonly PolicyRuleId[];
+}
+
+/** What to run. */
+export interface IAgentRequest {
 	/**
 	 * - `work`: the agent may use its tools in `cwd`.
 	 * - `text`: prompt in, text out, without any tool, for reviews and summaries. Give it an empty folder
@@ -28,6 +53,16 @@ export interface IAgentRun {
 	readonly model?: string;
 	/** Continue the conversation with this id, from an earlier `session` event. */
 	readonly resume?: string;
+}
+
+export interface IAgentRun extends IAgentRequest {
+	/** The folder with the files of {@link IAgentPermissions}. It is outside the worktree, and deleted after the run. */
+	readonly settingsDir: string;
+	/**
+	 * Answers the agent's permission requests. It always gives an answer, and never throws. An adapter must
+	 * pass on every request, because nobody is there to answer one.
+	 */
+	readonly ask: (action: AgentAction) => Promise<PolicyDecision>;
 }
 
 export interface IAgentSession {
