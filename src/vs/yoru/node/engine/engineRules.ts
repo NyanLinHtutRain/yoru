@@ -119,7 +119,7 @@ const KUBECTL_READS = ['get', 'describe', 'logs', 'explain', 'version', 'diff', 
 /** Programs that run the command in their arguments. */
 const WRAPPERS = new Set([
 	'env', 'command', 'builtin', 'exec', 'nohup', 'nice', 'ionice', 'timeout', 'gtimeout', 'time', 'stdbuf', 'setsid', 'caffeinate', 'watch', 'xargs', 'parallel', 'concurrently', 'arch', 'script', 'ssh',
-	'npx', 'bunx', 'pnpx', 'uvx', 'pipx', 'corepack', 'python', 'python3', 'php', 'ruby', 'node',
+	'busybox', 'npx', 'bunx', 'pnpx', 'uvx', 'pipx', 'corepack', 'python', 'python3', 'php', 'ruby', 'node',
 ]);
 /** Any other program does the same after one of these words. */
 const WRAPPER_WORDS = new Set(['exec', 'dlx', 'x', 'run', 'tool', '--', '-exec', '-execdir', '-ok', '-okdir']);
@@ -133,9 +133,16 @@ const NAMES_ONLY = new Set(['echo', 'printf', 'ls', 'test', '[', '[[']);
 const PATTERN_FIRST = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'sed', 'awk', 'gawk', 'jq', 'yq']);
 const INTERPRETERS = new Set(['node', 'deno', 'bun', 'python', 'python3', 'ruby', 'perl', 'php']);
 
-const SCRIPT_RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun', 'make', 'gmake', 'just', 'task', 'rake', 'composer']);
-const DEPLOY_SCRIPT = /^(?:.*[:._-])?deploy(?:[:._-].*)?$/i;
-const PUBLISH_SCRIPT = /^(?:.*[:._-])?publish(?:[:._-].*)?$/i;
+/** Programs that run a script of the project by its name. */
+const SCRIPT_RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun', 'composer']);
+/** The same, for several at once. */
+const TARGET_RUNNERS = new Set(['make', 'gmake', 'just', 'task', 'rake']);
+/** What the name of a script says about it: `deploy:prod` and `db:migrate`, but not `test:deploy`. */
+const SCRIPT_NAMES: readonly (readonly [PolicyRuleId, RegExp])[] = [
+	['infrastructure', /^(?!test|lint|check)(?:.*[:._-])?deploy(?:[:._-].*)?$/i],
+	['publish', /^(?!test|lint|check)(?:.*[:._-])?publish(?:[:._-].*)?$/i],
+	['remote_migration', /^(?!test|lint|check)(?:.*[:._-])?migrate(?:[:._-].*)?$/i],
+];
 /** `deploy.sh`, but not `deploy.test.js`. */
 const DEPLOY_PROGRAM = /^(?:.*[._-])?deploy(?:\.\w+)?$/i;
 
@@ -243,6 +250,9 @@ function findInScript(program: string, args: readonly string[], input: string, c
 	if (program === 'eval') {
 		return findRule(args.join(' '), context, depth + 1);
 	}
+	if (program === 'trap') {
+		return findRule(args.find(arg => !arg.startsWith('-')) ?? '', context, depth + 1);
+	}
 	if (!SHELLS.has(program)) {
 		return undefined;
 	}
@@ -286,11 +296,9 @@ function findInProgram(program: string, args: readonly string[], before: readonl
 	if (args.length === 1 && /^(?:--help|-h|--version)$/.test(args[0])) {
 		return undefined;
 	}
-	const isDryRun = args.includes('--dry-run');
+	const isAllowed = (rule: PolicyRuleId) => rule === 'publish' ? args.includes('--dry-run') : rule === 'remote_migration' && isLocalDatabase([...before, ...args]);
 	for (const { rule, words } of FORBIDDEN_BY_PROGRAM.get(program) ?? []) {
-		if (startsWithWords(args, words, TASK_LISTS.has(program))
-			&& !(rule === 'publish' && isDryRun)
-			&& !(rule === 'remote_migration' && isLocalDatabase([...before, ...args]))) {
+		if (startsWithWords(args, words, TASK_LISTS.has(program)) && !isAllowed(rule)) {
 			return rule;
 		}
 	}
@@ -310,14 +318,30 @@ function findInProgram(program: string, args: readonly string[], before: readonl
 		case 'gh':
 			return args[0] === 'api' && args.some(arg => /\/merges?$|mergePullRequest|enablePullRequestAutoMerge/.test(arg)) ? 'merge' : undefined;
 	}
-	if (SCRIPT_RUNNERS.has(program)) {
-		const script = args.find(arg => !arg.startsWith('-') && arg !== 'run' && arg !== 'run-script') ?? '';
-		if (program === 'pnpm' && script === 'deploy' && !args.includes('run')) {
-			return undefined; // `pnpm deploy` only copies files
+	for (const script of scriptNames(program, args)) {
+		const rule = SCRIPT_NAMES.find(([, name]) => name.test(script))?.[0];
+		if (rule && !isAllowed(rule)) {
+			return rule;
 		}
-		return DEPLOY_SCRIPT.test(script) ? 'infrastructure' : PUBLISH_SCRIPT.test(script) && !isDryRun ? 'publish' : undefined;
 	}
 	return undefined;
+}
+
+/** The scripts of the project that a command runs. */
+function scriptNames(program: string, args: readonly string[]): readonly string[] {
+	if (TARGET_RUNNERS.has(program)) {
+		return args.filter(arg => !arg.startsWith('-'));
+	}
+	if (!SCRIPT_RUNNERS.has(program)) {
+		return [];
+	}
+	const run = args.findIndex(arg => arg === 'run' || arg === 'run-script');
+	if (run === -1 && program === 'pnpm' && args.includes('deploy')) {
+		return []; // its own command, which only copies files
+	}
+	// An option can have its value in the next word, so without `run` there are two candidates.
+	const rest = args.slice(run + 1);
+	return [rest.find(arg => !arg.startsWith('-')), rest.find((arg, index) => !arg.startsWith('-') && !rest[index - 1]?.startsWith('-'))].filter(arg => arg !== undefined);
 }
 
 /** @param anywhere Other words may stand in between, not only options and their values. */

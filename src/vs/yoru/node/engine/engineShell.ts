@@ -236,8 +236,9 @@ class ShellReader {
 			throw new Error('a $\' is not closed');
 		}
 		this.position += match[0].length;
+		const named = new Map([['n', '\n'], ['t', '\t'], ['r', '\r']]);
 		return match[1].replace(/\\(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|([0-7]{1,3})|([^]))/g, (_, hex, unicode, octal, char) =>
-			char !== undefined ? ({ n: '\n', t: '\t', r: '\r' } as Record<string, string>)[char] ?? char
+			char !== undefined ? named.get(char) ?? char
 				: String.fromCharCode(octal ? parseInt(octal, 8) : parseInt(hex ?? unicode, 16)));
 	}
 

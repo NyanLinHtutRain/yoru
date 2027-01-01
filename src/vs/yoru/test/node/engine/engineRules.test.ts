@@ -40,6 +40,11 @@ const FORBIDDEN: Partial<Record<PolicyRuleId, string>> = {
 		find . -type d -exec rm -r {} +
 		find . -name x -exec rm {} ;
 		find . -name x -delete
+		find . -exec sh -c 'rm -rf "$1"' _ {} ;
+		trap "rm -rf x" EXIT
+		busybox rm -rf x
+		sh <<< "rm -rf x"
+		while read f; do rm -r "$f"; done < list
 		git clean -fdx
 		git -C sub clean -f
 		npx rimraf dist
@@ -110,7 +115,10 @@ const FORBIDDEN: Partial<Record<PolicyRuleId, string>> = {
 		pnpm run deploy
 		pnpm run deploy:prod
 		yarn deploy
+		yarn --cwd app deploy
+		npm --prefix app run deploy
 		make deploy
+		make -C infra test deploy
 		./scripts/deploy.sh
 		bash -c ./deploy
 		python3 deploy.py
@@ -126,6 +134,8 @@ const FORBIDDEN: Partial<Record<PolicyRuleId, string>> = {
 		./manage.py migrate
 		php artisan migrate
 		bundle exec rails db:migrate
+		npm run db:migrate
+		pnpm --filter api run migrate:prod
 		alembic upgrade head
 		uv run alembic upgrade head
 		dotnet ef database update
@@ -150,6 +160,8 @@ const FORBIDDEN: Partial<Record<PolicyRuleId, string>> = {
 		cat ./config/.env.local
 		cat .env*
 		cat < .env
+		echo $(<.env)
+		docker run -v ~/.ssh:/x img
 		echo A=1 >> .env
 		source .env
 		cp .env /tmp/x
@@ -213,6 +225,16 @@ const ALLOWED = `
 	npm test
 	npm run build
 	npm run test -- deploy.test.ts
+	npm run test:deploy
+	npm run test:publish-helper
+	DATABASE_URL=postgres://localhost/dev npm run db:migrate
+	yarn add publish-release
+	python3 -m pytest tests/test_publish.py
+	rg 'rm -rf' .
+	sed -i '' 's/sudo//' a.sh
+	find . -name '*.ts' -exec grep -l x {} +
+	git fetch origin main && git rebase origin/main
+	git push --set-upstream origin feat/x
 	npx vitest run src/deploy
 	node --test deploy.test.js
 	npm publish --dry-run

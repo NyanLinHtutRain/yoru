@@ -114,7 +114,7 @@ Tests use `FakeAdapter` in `src/vs/yoru/test/node/engine/fakeAdapter.ts`: a real
 - To forbid another command, add it to `FORBIDDEN_COMMANDS` in `engineRules.ts` and to the test. `terraform apply` also finds `npx terraform -chdir=x apply` and `bash -c "cd x && terraform apply"`.
 - The same table gives the patterns for the agents' own settings. Those find the usual ways to write a command, the gate finds more.
 - `findCommandRule` reads a command as a shell does. Quoted text, such as a commit message, is no command. A command that cannot be read is refused.
-- What it cannot see: what a script or program does, git aliases, and the values of variables.
+- What it cannot see: what a script or program does (also `... | sh`), git aliases, the values of variables and of `$(...)`, and a secret file that a command reads by way of its folder, as `grep -r x .` does.
 - `AuditLog.record` masks secrets. So do `AgentRunner`, in every event, and the engine's log. Use `maskSecrets` for anything else that is stored or shown. It knows common formats, not every secret.
 - The repo's git hooks do not run when the engine pushes, so files in Git LFS are not uploaded with the push.
 
