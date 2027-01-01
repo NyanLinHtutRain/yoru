@@ -183,7 +183,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - Branch `feat/engine-open-pr`.
   - A small GitHub interface over `gh`, with a fake for tests. Push the branch and open the PR. The body says what changed, why, how it was tested and what the review found, plus the tracker line (`Task: <id>`).
   - If the push worked and the engine died before saving the PR number, the next try finds the open PR and does not make a second one.
-  - Before a task starts, check that `gh` is installed and signed in and that the remote is on GitHub (D15). Before the push, check that `origin` still has the address in `repos.remote`, because an agent can change it.
+  - Before a task starts, check that `gh` is installed and signed in and that the remote is on GitHub (D15).
   - Update `design.md` pipeline step 1, which says the agent opens the PR (OQ-29).
   - Verify: tests for the body, tracker id, repeat after a crash, and `gh` signed out.
   - depends: 14

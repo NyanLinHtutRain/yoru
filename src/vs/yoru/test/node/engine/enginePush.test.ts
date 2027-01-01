@@ -10,7 +10,7 @@ import { join } from '../../../../base/common/path.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { AuditLog } from '../../../node/engine/engineAudit.js';
 import { EngineDatabase } from '../../../node/engine/engineDatabase.js';
-import { git } from '../../../node/engine/engineGit.js';
+import { git, GitError } from '../../../node/engine/engineGit.js';
 import { IEngineLog } from '../../../node/engine/engineLog.js';
 import { getEnginePaths } from '../../../node/engine/enginePaths.js';
 import { PolicyGate } from '../../../node/engine/enginePolicyGate.js';
@@ -164,6 +164,14 @@ suite('YORU engine push', function () {
 		}
 		assert.ok((await push()).pushed);
 		assert.strictEqual(await git(remote, ['for-each-ref', '--format=%(refname)']), 'refs/heads/feat/x\nrefs/heads/main\n');
+		assert.ok(!fs.existsSync(join(folder, 'ran')));
+	});
+
+	test('runs no program that the address of the remote names', async () => {
+		await commit(repo, 'b.txt');
+		await git(repo, ['config', 'protocol.ext.allow', 'always']);
+		await git(repo, ['remote', 'set-url', 'origin', `ext::touch ${folder}/ran`]);
+		await assert.rejects(push(), GitError);
 		assert.ok(!fs.existsSync(join(folder, 'ran')));
 	});
 

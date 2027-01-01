@@ -39,7 +39,7 @@ export const GIT_NETWORK_TIMEOUT = 5 * 60 * 1000;
  *
  * Hooks of the repository do not run. An agent could have written them, and the engine would run them
  * outside the agent's limits. A failing one would also make a finished command look failed. The same goes
- * for the program in `core.fsmonitor`.
+ * for the program in `core.fsmonitor`, and for remotes whose address is a program (`ext::`).
  *
  * @param timeout In milliseconds. For commands that use the network, which can hang.
  * @throws {GitError}
@@ -47,7 +47,7 @@ export const GIT_NETWORK_TIMEOUT = 5 * 60 * 1000;
 export function git(folder: string, args: readonly string[], timeout = 0): Promise<string> {
 	const env: NodeJS.ProcessEnv = { ...withoutRepository(process.env), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' };
 	return new Promise((resolve, reject) => {
-		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+		const child = execFile('git', ['-C', folder, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'protocol.ext.allow=never', ...args], { env, timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
 			if (!error) {
 				resolve(stdout);
 				return;
