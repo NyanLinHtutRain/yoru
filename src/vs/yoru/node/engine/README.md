@@ -1,6 +1,6 @@
 # `src/vs/yoru/node/engine/`
 
-The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. So far it starts, logs, opens its database, accepts clients, and stops; it runs no tasks yet.
+The YORU engine (spec 02): one long-lived process per user that runs agent tasks. It does not depend on any window. It runs tasks from being added until the agent is done. It has no adapters for real agents yet, so only tests give it any work.
 
 ## Import rule
 
@@ -21,6 +21,11 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineDatabase.ts` | SQLite with promises and transactions |
 | `engineTaskMoves.ts` | Which state a task can go to from which |
 | `engineTaskGraph.ts` | Which waiting tasks can start, and which never will |
+| `engineTasks.ts` | The tasks in the database, and everything that happens to them |
+| `engineScheduler.ts` | Decides which task runs when; stop, pause, resume and retry |
+| `engineJob.ts` | One task while it has a slot: its worktree and its agent |
+| `engineTaskRequests.ts` | Checks and answers the clients' requests about tasks |
+| `engineRepos.ts` | Finds the repository of a folder, and its default branch |
 | `engineWorktrees.ts` | The pool of git worktrees that tasks work in |
 | `engineGit.ts` | Runs git |
 | `engineAdapter.ts` | What an adapter for an agent has to provide |
@@ -76,9 +81,18 @@ The tables and what they are for are in `design.md` of spec 02. Code that needs 
 
 The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.md` of spec 02 has the drawing of the moves between them.
 
-- Call `assertTaskMove` before storing a new state. It throws on a move that is not in the drawing, and on `failed` or `stopped` without a reason.
+- `EngineTasks.move` is the way to change a state. The caller says which state it saw; if the task has left that state since, nothing happens and the answer is `false`. It calls `assertTaskMove`, which throws on a move that is not in the drawing, and on `failed` or `stopped` without a reason.
 - `TaskGraph` refuses tasks that depend on each other in a circle and names them. `ready()` gives the waiting tasks that can start. `blocked()` gives the ones to stop, each with the reason.
-- Neither reads or writes anything. The caller loads the tasks and stores the result.
+- Neither `assertTaskMove` nor `TaskGraph` reads or writes anything. `EngineTasks` does.
+
+## Running tasks
+
+`Scheduler` listens to `EngineTasks` and looks at all tasks again after every change. So whoever merges a task only has to call `move`; the tasks that wait for it start by themselves.
+
+- A `Job` is a slot. It exists from before the task is `running` until after it has left that state.
+- `AfterWork` is what happens when the agent is done. It gives the task's next state, and the task keeps its slot until then.
+- A pause is only in memory. `tasks.resume_run_id` is in the database, so a task that was resumed but still waits continues the right conversation after a restart.
+- Messages of a `TaskError` are for the user. Clients get them with the code `TaskRefused`.
 
 ## Worktrees
 

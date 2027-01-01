@@ -12,6 +12,7 @@ import { ENGINE_EVENT_NOTIFICATION, ENGINE_PROTOCOL_VERSION, EngineErrorCode, IE
 import { EngineConnection } from './engineConnection.js';
 import { EngineEvents } from './engineEvents.js';
 import { IEngineLog } from './engineLog.js';
+import { handleTaskRequest, ITaskRequests } from './engineTaskRequests.js';
 
 /** The system's limit, with room for the final zero byte: 104 bytes on macOS, 108 on Linux. */
 const MAX_SOCKET_PATH_BYTES = 103;
@@ -23,6 +24,7 @@ export interface IEngineServerContext {
 	readonly pid: number;
 	readonly startedAt: string;
 	readonly events: EngineEvents;
+	readonly tasks: ITaskRequests;
 	readonly log: IEngineLog;
 }
 
@@ -113,8 +115,15 @@ class EngineSession extends Disposable {
 		if (this.client === undefined) {
 			throw new JsonRpcError(EngineErrorCode.HelloExpected, 'The first request must be engine.hello.');
 		}
+		const params = asRecord(request.params);
 		switch (request.method) {
-			case 'events.subscribe': return this.subscribe(request.params);
+			case 'events.subscribe': return this.subscribe(params);
+			case 'tasks.add':
+			case 'tasks.list':
+			case 'tasks.stop':
+			case 'tasks.pause':
+			case 'tasks.resume':
+			case 'tasks.retry': return handleTaskRequest(this.context.tasks, request.method, params);
 			default: throw new JsonRpcError(EngineErrorCode.MethodNotFound, `The engine has no method ${request.method}.`);
 		}
 	}
@@ -137,8 +146,7 @@ class EngineSession extends Disposable {
 		return { protocolVersion: ENGINE_PROTOCOL_VERSION, pid: this.context.pid, startedAt: this.context.startedAt };
 	}
 
-	private subscribe(params: unknown): IEventCursor {
-		const { after } = asRecord(params);
+	private subscribe({ after }: Record<string, unknown>): IEventCursor {
 		if (after !== undefined && !isEventCursor(after)) {
 			throw new JsonRpcError(EngineErrorCode.InvalidParams, 'after must have a streamId and a seq.');
 		}

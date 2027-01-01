@@ -18,8 +18,8 @@ const MOVES: { readonly [from in TaskState]: readonly TaskState[] } = {
 	merging: ['merged', 'needs_review', 'failed', 'stopped'],
 	needs_review: ['merged', 'failed', 'stopped'],
 	merged: [],
-	failed: [],
-	stopped: [],
+	failed: ['waiting'],
+	stopped: ['waiting'],
 };
 
 export class IllegalTaskMoveError extends Error {

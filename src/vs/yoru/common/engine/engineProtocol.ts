@@ -3,6 +3,9 @@
  *  Licensed under the MIT License. See LICENSE-YORU.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { AgentEvent, AgentId } from './engineAgent.js';
+import { INewTask, ITask, TaskState } from './engineTask.js';
+
 /**
  * What the engine and its clients (the app, the `yoru` commands) say to each other: JSON-RPC 2.0,
  * one JSON message per line, over a Unix socket.
@@ -16,6 +19,15 @@ export const ENGINE_PROTOCOL_VERSION = 1;
 export interface IEngineMethods {
 	'engine.hello': { params: IEngineHelloParams; result: IEngineHelloResult };
 	'events.subscribe': { params: IEventsSubscribeParams; result: IEventCursor };
+	'tasks.add': { params: INewTask; result: ITask };
+	'tasks.list': { params: undefined; result: readonly ITask[] };
+	/** Ends the agent if one works on it. The worktree stays as it is. */
+	'tasks.stop': { params: ITaskParams; result: ITask };
+	'tasks.pause': { params: ITaskParams; result: ITask };
+	/** Goes on where the agent was, also after the task failed or was stopped. */
+	'tasks.resume': { params: ITaskParams; result: ITask };
+	/** Starts a failed or stopped task again with a new conversation, in the same worktree. */
+	'tasks.retry': { params: ITaskParams; result: ITask };
 }
 
 export type EngineMethod = keyof IEngineMethods;
@@ -31,6 +43,10 @@ export interface IEngineHelloResult {
 	readonly pid: number;
 	/** ISO 8601 */
 	readonly startedAt: string;
+}
+
+export interface ITaskParams {
+	readonly taskId: number;
 }
 
 /**
@@ -55,6 +71,12 @@ export interface IEventsSubscribeParams {
 export interface IEngineEventTypes {
 	'engine.started': { readonly pid: number };
 	'engine.stopping': { readonly reason: string };
+	'task.added': { readonly task: ITask };
+	'task.changed': { readonly taskId: number; readonly state: TaskState; readonly reason?: string; readonly paused: boolean };
+	/** `resumed`: it continues an earlier conversation. */
+	'run.started': { readonly taskId: number; readonly runId: number; readonly agent: AgentId; readonly model?: string; readonly resumed: boolean };
+	/** The last one of a run is its `done`. */
+	'run.event': { readonly taskId: number; readonly runId: number; readonly event: AgentEvent };
 }
 
 export type EngineEventType = keyof IEngineEventTypes;
@@ -86,4 +108,6 @@ export const enum EngineErrorCode {
 	ProtocolMismatch = 2,
 	/** The events after the given place are gone. Read the current state again and subscribe without `after`. */
 	EventsUnavailable = 3,
+	/** The task cannot do that now, or does not exist. The message says why, for the user. */
+	TaskRefused = 4,
 }

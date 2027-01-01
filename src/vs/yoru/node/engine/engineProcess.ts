@@ -4,14 +4,22 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+import { DisposableStore } from '../../../base/common/lifecycle.js';
 import { dirname } from '../../../base/common/path.js';
+import { IAgentAdapter } from './engineAdapter.js';
+import { AgentRunner } from './engineAgentRunner.js';
+import { AuditLog } from './engineAudit.js';
 import { EngineDatabase } from './engineDatabase.js';
 import { EngineEvents } from './engineEvents.js';
 import { EngineLock } from './engineLock.js';
 import { EngineLog, IEngineLog } from './engineLog.js';
 import { getEnginePaths, IEnginePaths } from './enginePaths.js';
+import { PolicyGate } from './enginePolicyGate.js';
+import { Scheduler } from './engineScheduler.js';
 import { EngineServer } from './engineServer.js';
 import { openEngineStore } from './engineStore.js';
+import { EngineTasks } from './engineTasks.js';
+import { WorktreePool } from './engineWorktrees.js';
 
 export interface IEngineInfo {
 	readonly pid: number;
@@ -32,9 +40,10 @@ export class EngineAlreadyRunningError extends Error {
 export class EngineProcess {
 
 	/**
+	 * @param adapters The agents that can do tasks.
 	 * @throws {EngineAlreadyRunningError} when another engine uses this data folder.
 	 */
-	static async start(dataDir: string): Promise<EngineProcess> {
+	static async start(dataDir: string, adapters: readonly IAgentAdapter[] = []): Promise<EngineProcess> {
 		const paths = getEnginePaths(dataDir);
 		await createPrivateFolder(dataDir);
 
@@ -46,10 +55,11 @@ export class EngineProcess {
 		// Only the owner of the lock may touch the other files.
 		const pid = process.pid;
 		const startedAt = new Date().toISOString();
-		const events = new EngineEvents();
 		let log: EngineLog | undefined;
 		let store: EngineDatabase | undefined;
 		let server: EngineServer | undefined;
+		const disposables = new DisposableStore();
+		const events = disposables.add(new EngineEvents());
 		try {
 			log = await EngineLog.open(paths.logFile);
 			const previous = await readEngineInfo(paths.infoFile);
@@ -58,18 +68,27 @@ export class EngineProcess {
 			}
 			store = await openEngineStore(paths.databaseFile, log);
 			events.append('engine.started', { pid });
-			server = await EngineServer.listen(paths.socketFile, { pid, startedAt, events, log });
+			const audit = new AuditLog(store);
+			const tasks = disposables.add(new EngineTasks(store, events));
+			const scheduler = disposables.add(new Scheduler({
+				tasks,
+				worktrees: new WorktreePool(paths.worktreesDir, store, log),
+				runner: new AgentRunner(paths.runsDir, new PolicyGate(paths, audit, log), audit, log),
+				log,
+			}, adapters));
+			server = await EngineServer.listen(paths.socketFile, { pid, startedAt, events, tasks: scheduler, log });
 			await writeEngineInfo(paths.infoFile, { pid, startedAt });
 			log.info(`engine started (pid ${pid}, node ${process.versions.node}, data ${dataDir})`);
 			if (await isOpenToOthers(dataDir)) {
 				log.warn(`other users of this computer can open ${dataDir}; run "chmod 700" on it`);
 			}
 			await log.flush();
-			return new EngineProcess(paths, lock, log, store, events, server);
+			scheduler.start(); // last: nothing may fail once an agent works
+			return new EngineProcess(paths, lock, log, store, events, server, scheduler, disposables);
 		} catch (error) {
 			log?.error('the engine could not start', error);
 			await server?.close();
-			events.dispose();
+			disposables.dispose();
 			await store?.close();
 			await log?.close();
 			await lock.release();
@@ -86,6 +105,8 @@ export class EngineProcess {
 		private readonly store: EngineDatabase,
 		private readonly events: EngineEvents,
 		private readonly server: EngineServer,
+		private readonly scheduler: Scheduler,
+		private readonly disposables: DisposableStore,
 	) { }
 
 	get log(): IEngineLog {
@@ -106,8 +127,9 @@ export class EngineProcess {
 	private async doStop(reason: string): Promise<void> {
 		this.engineLog.info(`engine stopping: ${reason}`);
 		this.events.append('engine.stopping', { reason });
+		await this.scheduler.shutdown(); // before the server, so that clients hear how it ended
 		await this.server.close();
-		this.events.dispose();
+		this.disposables.dispose();
 		await this.store.close();
 		await fs.promises.rm(this.paths.infoFile, { force: true });
 		this.engineLog.info('engine stopped');

@@ -17,6 +17,7 @@ import { EngineClient, EngineConnectionClosedError, EngineNotRunningError } from
 import { EngineConnection, MAX_MESSAGE_BYTES } from '../../../node/engine/engineConnection.js';
 import { EngineEvents } from '../../../node/engine/engineEvents.js';
 import { EngineServer } from '../../../node/engine/engineServer.js';
+import { ITaskRequests } from '../../../node/engine/engineTaskRequests.js';
 
 /** A client that is written by hand, to do what `EngineClient` never would. */
 class RawClient {
@@ -63,6 +64,9 @@ class RawClient {
 	}
 }
 
+const noTasks = () => Promise.reject(new Error('These tests have no tasks.'));
+const NO_TASKS: ITaskRequests = { add: noTasks, list: noTasks, stop: noTasks, pause: noTasks, resume: noTasks, retry: noTasks };
+
 interface IErrorAnswer { id: unknown; error: { code: number; message: string } }
 interface IEventMessage { method: string; params: IEngineEvent }
 
@@ -96,7 +100,7 @@ suite('YORU engine server', function () {
 	async function listen(maxBytes?: number): Promise<void> {
 		events = store.add(new EngineEvents(maxBytes));
 		const log = (message: string) => { logged.push(message); };
-		server = await EngineServer.listen(socketFile, { pid: 42, startedAt: '2026-01-01T00:00:00.000Z', events, log: { info: log, warn: log, error: log } });
+		server = await EngineServer.listen(socketFile, { pid: 42, startedAt: '2026-01-01T00:00:00.000Z', events, tasks: NO_TASKS, log: { info: log, warn: log, error: log } });
 	}
 
 	async function client(): Promise<EngineClient> {

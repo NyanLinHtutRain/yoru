@@ -118,4 +118,9 @@ export const ENGINE_SCHEMA: readonly string[] = [
 		SELECT RAISE(ABORT, 'audit is append-only');
 	END;
 	`,
+	`
+	ALTER TABLE tasks ADD COLUMN resume_run_id INTEGER REFERENCES runs (id); -- the next run continues the conversation of this one
+	ALTER TABLE events ADD COLUMN task_id INTEGER REFERENCES tasks (id); -- a change of a task belongs to no run
+	CREATE INDEX events_by_task ON events (task_id);
+	`,
 ];
