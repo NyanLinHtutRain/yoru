@@ -41,6 +41,16 @@ suite('YORU engine log', () => {
 		assert.deepStrictEqual(messages(file).slice(0, 3), ['[info] one', '[warning] two', '[error] three: Error: boom']);
 	});
 
+	test('masks secrets', async () => {
+		const secret = 'ghp' + '_' + 'a1B2c3D4'.repeat(5);
+		const log = await EngineLog.open(file);
+		log.warn(`got ${secret}`);
+		log.error('failed', new Error(secret));
+		await log.close();
+		assert.ok(!fs.readFileSync(file, 'utf8').includes(secret));
+		assert.strictEqual(messages(file)[0], '[warning] got [secret]');
+	});
+
 	test('rotates by size, keeps the newest files and drops the oldest', async () => {
 		const log = await EngineLog.open(file, { maxFileSize: 60, maxFiles: 3 }); // room for one line per file
 		for (const name of ['a', 'b', 'c', 'd', 'e']) {

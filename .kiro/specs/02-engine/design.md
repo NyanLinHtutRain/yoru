@@ -51,7 +51,8 @@ The interface, shortened. The full one is in `src/vs/yoru/node/engine/engineAdap
 interface IAgentAdapter {
   id: 'yoru' | 'agy' | 'claude' | 'opencode' | 'codex' | 'kiro' | `acp:${string}`;
   capabilities(model): IAgentCapabilities;         // mcp, vision, maxContext
-  start(run: IAgentRun): IAgentSession;            // mode, cwd = worktree, prompt, model, session to resume
+  permissions(rules: IAgentRules): IAgentPermissions; // the agent's own settings files, and the rules it cannot enforce
+  start(run: IAgentRun): IAgentSession;            // mode, cwd = worktree, prompt, model, session to resume, settingsDir, ask
 }
 interface IAgentSession {
   events: AsyncIterable<AgentEvent>;               // session, message, tool_call, file_read, file_write, command, usage, output, error, done
@@ -62,10 +63,24 @@ interface IAgentSession {
 - `done` is always the last event: finished, failed or stopped. An `error` event says whether the agent is not installed, signed out or out of quota, and what to do.
 - Nothing an agent prints is lost, and nothing it prints can end a run: a line that is not in its format becomes an `output` event.
 - When a run ends, for whatever reason, every process the agent started ends too, so that nothing goes on in the worktree. How they are found is in `src/vs/yoru/node/engine/engineProcessTree.ts`.
-- Task 7 adds the policy files to `IAgentRun`.
+- Only `AgentRunner` starts an adapter, so that no run is without the rules. See "Safety".
 - Prefer ACP where the agent supports it (structured events, permission requests, pause and resume).
 - Otherwise headless mode with JSON streaming: `agy -p --output-format stream-json`, `claude -p --output-format stream-json`, `opencode run`.
 - Lessons from the current scripts: run models that cannot load an MCP server's tools without that server; give each agent explicit access to worktree and repo folders so background runs are never auto-rejected.
+
+## Safety
+Until spec 05, the rules are fixed (OQ-25): the denials of 05-3. They are in `src/vs/yoru/node/engine/engineRules.ts`.
+- **One gate.** `PolicyGate` decides about every agent request, push and merge. A decision counts only when it is in the audit log: if that cannot be written, the answer is no.
+- **Three layers**, because no single one sees everything:
+  1. The agent's own settings, made from the rules for each run, outside the worktree, and deleted afterwards. An adapter says which rules its agent cannot enforce, and the user sees that in the run's events.
+  2. The agent's permission requests. Each one gets an answer at once.
+  3. What the agent reports that it did. Commands and file changes go to the audit log, and one that broke a rule is marked with it.
+- **The engine's own push** checks the commits themselves, whatever the agent did: never the default branch, never by force, never a secret file, also if a later commit deletes it.
+- **Merging** is always refused until task 18 brings the merge rules.
+- A mode that skips all permission requests is refused, unless a test with the real agent shows that its denials still apply.
+- Secrets of known formats are masked in events, in the audit log and in the engine's log.
+- The rules stop mistakes. They are no sandbox: an agent that may run programs can write one that does what a command may not.
+- Stricter than 05-3, because the command alone does not tell more: a push must name its branch, a migration must name its local database, and `aws`, `gcloud` and `az` are forbidden altogether.
 
 ## Router
 Inputs: task hints, the user's cost order (for example agy free quota, then a Google key, then OpenRouter, then YORU credits), capability needs, quota state, limits. Output: agent and model, or queued. Quota state comes from each agent's usage command where it exists, else from errors (quota exceeded) seen at runtime.

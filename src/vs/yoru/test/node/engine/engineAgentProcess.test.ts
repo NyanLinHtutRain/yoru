@@ -42,7 +42,7 @@ suite('YORU engine agents', function () {
 	}
 
 	function startFake(script: readonly FakeStep[], run: Partial<IAgentRun> = {}, options: IFakeAdapterOptions = {}): IAgentSession {
-		return keep(new FakeAdapter(script, options).start({ mode: 'work', cwd: folder, prompt: 'P', ...run }));
+		return keep(new FakeAdapter(script, options).start({ mode: 'work', cwd: folder, prompt: 'P', settingsDir: folder, ask: async () => ({ allowed: true }), ...run }));
 	}
 
 	function keep(session: IAgentSession): IAgentSession {
@@ -169,6 +169,15 @@ suite('YORU engine agents', function () {
 					}
 				}
 			}
+		});
+
+		test('an agent is not started without its permission system, unless that was tried', async () => {
+			for (const option of ['--dangerously-skip-permissions', '--yolo', '--permission-mode=bypassPermissions']) {
+				const events = await all(start('', { args: ['-e', '', option] }));
+				assert.deepStrictEqual(events.map(event => event.type), ['error', 'done']);
+				assert.ok(events[0].type === 'error' && events[0].message.includes(option));
+			}
+			assert.deepStrictEqual(await all(start('', { args: ['-e', '', '--', '--yolo'], denialsApplyWithoutRequests: true })), [FINISHED]);
 		});
 
 		test('a missing agent is reported with what to do', async () => {
@@ -407,7 +416,7 @@ suite('YORU engine agents', function () {
 
 		test('can act differently in each run, and remembers them', async () => {
 			const adapter = new FakeAdapter(run => [{ event: { type: 'message', text: run.prompt.toUpperCase() } }], { id: 'claude', capabilities: { mcp: false } });
-			const events = await all(keep(adapter.start({ mode: 'work', cwd: folder, prompt: 'one', resume: 'S1' })));
+			const events = await all(keep(adapter.start({ mode: 'work', cwd: folder, prompt: 'one', resume: 'S1', settingsDir: folder, ask: async () => ({ allowed: true }) })));
 			assert.deepStrictEqual(events, [{ type: 'session', id: 'S1' }, { type: 'message', text: 'ONE' }, FINISHED]);
 			assert.deepStrictEqual([adapter.id, adapter.capabilities().mcp, adapter.runs.map(run => run.prompt)], ['claude', false, ['one']]);
 		});

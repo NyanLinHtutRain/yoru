@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import { basename, dirname, extname, join } from '../../../base/common/path.js';
+import { maskSecrets } from './engineSecrets.js';
 
 export interface IEngineLog {
 	info(message: string): void;
@@ -70,7 +71,7 @@ export class EngineLog implements IEngineLog {
 
 	private write(level: string, message: string): void {
 		if (!this.closed) {
-			const line = Buffer.from(`${new Date().toISOString()} [${level}] ${message}\n`);
+			const line = Buffer.from(`${new Date().toISOString()} [${level}] ${maskSecrets(message)}\n`);
 			this.written = this.written.then(() => this.append(line));
 		}
 	}

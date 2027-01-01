@@ -8,7 +8,7 @@ import { SequencerByKey } from '../../../base/common/async.js';
 import { basename, dirname, join, sep } from '../../../base/common/path.js';
 import { Promises } from '../../../base/node/pfs.js';
 import { ISqlAccess } from './engineDatabase.js';
-import { git, GitError } from './engineGit.js';
+import { git, GIT_NETWORK_TIMEOUT, GitError, isAncestor } from './engineGit.js';
 import { IEngineLog } from './engineLog.js';
 
 export interface IWorktree {
@@ -31,7 +31,6 @@ interface ITaskRow {
 }
 
 const REMOTE = 'origin';
-const NETWORK_TIMEOUT = 5 * 60 * 1000;
 
 /**
  * Gives each task its own git worktree, and uses worktrees again when their tasks are over.
@@ -64,7 +63,7 @@ export class WorktreePool {
 				return this.reopen(task, task.worktree, task.branch);
 			}
 			const tracking = `refs/remotes/${REMOTE}/${task.default_branch}`;
-			await git(task.repo_path, ['fetch', '--no-tags', '--no-write-fetch-head', REMOTE, `+refs/heads/${task.default_branch}:${tracking}`], NETWORK_TIMEOUT);
+			await git(task.repo_path, ['fetch', '--no-tags', '--no-write-fetch-head', REMOTE, `+refs/heads/${task.default_branch}:${tracking}`], GIT_NETWORK_TIMEOUT);
 			const base = (await git(task.repo_path, ['rev-parse', '--verify', tracking])).trim();
 			const branch = await this.newBranchName(task);
 
@@ -129,7 +128,7 @@ export class WorktreePool {
 		const name = `${type}/${toBranchPart(task.title) || `task-${task.id}`}`;
 		const [local, remote] = await Promise.all([
 			git(task.repo_path, ['for-each-ref', '--format=%(refname)', `refs/heads/${type}/`]),
-			git(task.repo_path, ['ls-remote', '--heads', REMOTE, `refs/heads/${type}/*`], NETWORK_TIMEOUT),
+			git(task.repo_path, ['ls-remote', '--heads', REMOTE, `refs/heads/${type}/*`], GIT_NETWORK_TIMEOUT),
 		]);
 		// macOS does not tell `Feat/x` from `feat/x`, and `feat/x/y` leaves no room for `feat/x`.
 		const taken = `${local}\n${remote}`.toLowerCase().split('\n').map(line => line.slice(line.indexOf('refs/heads/') + 'refs/heads/'.length));
@@ -209,7 +208,7 @@ export class WorktreePool {
 		try {
 			// Somebody else may have pushed the last commit.
 			await git(path, ['cat-file', '-e', `${head}^{commit}`]).catch(() =>
-				git(path, ['fetch', '--no-tags', '--no-write-fetch-head', REMOTE, head], NETWORK_TIMEOUT));
+				git(path, ['fetch', '--no-tags', '--no-write-fetch-head', REMOTE, head], GIT_NETWORK_TIMEOUT));
 			return await isAncestor(path, 'HEAD', head);
 		} catch (error) {
 			this.log.warn(`cannot read the pull request's commit ${head}: ${error instanceof Error ? error.message : error}`);
@@ -229,18 +228,6 @@ function isWorktree(path: string): Promise<boolean> {
 /** Untracked files count as changes, ignored ones do not, whatever the user's git settings say. */
 async function isClean(path: string): Promise<boolean> {
 	return !await git(path, ['status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none']);
-}
-
-async function isAncestor(path: string, commit: string, of: string): Promise<boolean> {
-	try {
-		await git(path, ['merge-base', '--is-ancestor', commit, of]);
-		return true;
-	} catch (error) {
-		if (error instanceof GitError && error.exitCode === 1) {
-			return false;
-		}
-		throw error;
-	}
 }
 
 function toBranchPart(text: string): string {

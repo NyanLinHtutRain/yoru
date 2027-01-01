@@ -22,6 +22,8 @@ export interface IEnginePaths {
 	readonly logFile: string;
 	/** The worktrees that tasks work in. */
 	readonly worktreesDir: string;
+	/** One folder for each run that is going on, with the settings of its agent. */
+	readonly runsDir: string;
 }
 
 /**
@@ -40,5 +42,6 @@ export function getEnginePaths(dataDir: string): IEnginePaths {
 		socketFile: join(dataDir, 'engine.sock'),
 		logFile: join(dataDir, 'logs', 'engine.log'),
 		worktreesDir: join(dataDir, 'worktrees'),
+		runsDir: join(dataDir, 'runs'),
 	};
 }

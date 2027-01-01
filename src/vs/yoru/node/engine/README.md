@@ -24,8 +24,15 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engineWorktrees.ts` | The pool of git worktrees that tasks work in |
 | `engineGit.ts` | Runs git |
 | `engineAdapter.ts` | What an adapter for an agent has to provide |
+| `engineAgentRunner.ts` | Starts an agent with the safety rules around it. The only way to start one. |
 | `engineAgentProcess.ts` | Runs an agent that prints its events line by line |
 | `engineProcessTree.ts` | Finds and ends every process that an agent started |
+| `enginePolicyGate.ts` | Decides about every agent request, push and merge |
+| `engineRules.ts` | The built-in rules |
+| `engineShell.ts` | Finds the programs that a shell command starts |
+| `engineAudit.ts` | Writes the audit log |
+| `engineSecrets.ts` | Masks secrets |
+| `enginePush.ts` | Checks and pushes a task's branch. The only way for the engine to push. |
 | `engineLock.ts` | At most one engine per data folder |
 | `engineLog.ts` | Rotating log file |
 | `enginePaths.ts` | Where the engine keeps its files |
@@ -41,6 +48,7 @@ The engine imports only `vs/base` and its own shared types in `src/vs/yoru/commo
 | `engine.db` | Tasks, runs, events and the audit log. While the engine runs, and after a crash, the latest changes are in `engine.db-wal`, so copy the files together. |
 | `engine.db.v<N>.backup` | The database as it was before the upgrade from version N |
 | `worktrees/<repo id>/<number>/<repo name>` | The worktrees of the tasks. Git lists them too: `git worktree list` in the repo. |
+| `runs/<run id>/` | The settings of an agent that is running. Deleted when its run ends. |
 | `engine.sock` | Where clients connect. Only this user can. |
 | `logs/engine.log` | Current log. `engine.1.log` to `engine.4.log` are older; each is at most 5 MB. |
 
@@ -84,7 +92,7 @@ The states are in [`engineTask.ts`](../../common/engine/engineTask.ts). `design.
 
 ## Agents
 
-Each agent program has an adapter (`IAgentAdapter`). Its `start` never throws: everything that happens is in the session's `events`, and the last one is always `done`. The events are in [`engineAgent.ts`](../../common/engine/engineAgent.ts).
+Each agent program has an adapter (`IAgentAdapter`), and `AgentRunner` starts it. Its `start` never throws: everything that happens is in the session's `events`, and the last one is always `done`. The events are in [`engineAgent.ts`](../../common/engine/engineAgent.ts).
 
 - For an agent that prints its events line by line, an adapter is its arguments and a function that turns one line into events. `startAgentProcess` does the rest. For JSON lines, use `parseJsonObject`.
 - Give the prompt as `input`, not in `args`: other users of the computer can see arguments.
@@ -92,9 +100,23 @@ Each agent program has an adapter (`IAgentAdapter`). Its `start` never throws: e
 - `stop` asks the agent and everything it started to end, and kills what still runs after 5 seconds. The same happens when the agent ends by itself and leaves something running.
 - One kind of process can escape on macOS: a program of the system itself, such as `/bin/bash`, that was started in the background by a shell that has ended, and that works outside the worktree.
 - `readAnswer` reads the text of a `text` run. No answer is an error, never an empty text.
-- `events` can contain secrets that the agent printed. Mask them before you store or log anything (task 7).
+
+- `permissions` translates the rules into the agent's own settings files. They are in `settingsDir` of the run. Name every rule in `notEnforced` that neither these settings nor the agent's permission requests cover.
+- Pass every permission request to `ask` of the run. It always answers.
 
 Tests use `FakeAdapter` in `src/vs/yoru/test/node/engine/fakeAdapter.ts`: a real process that writes files, runs commands, prints, fails, hangs or runs out of quota, as its script says.
+
+## Safety rules
+
+`design.md` of spec 02 says what is enforced where. In code:
+
+- Start agents with `AgentRunner` and push with `pushBranch`. Both ask the `PolicyGate` and write the audit log. Nothing else may start an agent or push.
+- To forbid another command, add it to `FORBIDDEN_COMMANDS` in `engineRules.ts` and to the test. `terraform apply` also finds `npx terraform -chdir=x apply` and `bash -c "cd x && terraform apply"`.
+- The same table gives the patterns for the agents' own settings. Those find the usual ways to write a command, the gate finds more.
+- `findCommandRule` reads a command as a shell does. Quoted text, such as a commit message, is no command. A command that cannot be read is refused.
+- What it cannot see: what a script or program does (also `... | sh`), git aliases, the values of variables and of `$(...)`, and a secret file that a command reads by way of its folder, as `grep -r x .` does.
+- `AuditLog.record` masks secrets. So do `AgentRunner`, in every event, and the engine's log. Use `maskSecrets` for anything else that is stored or shown. It knows common formats, not every secret.
+- The repo's git hooks do not run when the engine pushes, so files in Git LFS are not uploaded with the push.
 
 ## Exit codes
 

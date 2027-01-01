@@ -7,7 +7,8 @@ import { fileURLToPath } from 'url';
 import { hasKey } from '../../../../base/common/types.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { AgentEvent, AgentId, IAgentCapabilities } from '../../../common/engine/engineAgent.js';
-import { IAgentAdapter, IAgentRun, IAgentSession } from '../../../node/engine/engineAdapter.js';
+import { PolicyRuleId } from '../../../common/engine/enginePolicy.js';
+import { IAgentAdapter, IAgentPermissions, IAgentRules, IAgentRun, IAgentSession } from '../../../node/engine/engineAdapter.js';
 import { IAgentProcessOptions, parseJsonObject, startAgentProcess } from '../../../node/engine/engineAgentProcess.js';
 
 /** One thing that the fake agent does. */
@@ -35,6 +36,7 @@ export interface IFakeAdapterOptions extends IAgentProcessOptions {
 	/** To play the part of a real agent. */
 	readonly id?: AgentId;
 	readonly capabilities?: Partial<IAgentCapabilities>;
+	readonly notEnforced?: readonly PolicyRuleId[];
 }
 
 /**
@@ -54,6 +56,10 @@ export class FakeAdapter implements IAgentAdapter {
 
 	capabilities(): IAgentCapabilities {
 		return { mcp: true, vision: true, maxContext: undefined, ...this.options.capabilities };
+	}
+
+	permissions(rules: IAgentRules): IAgentPermissions {
+		return { files: { 'rules.json': JSON.stringify(rules) }, notEnforced: this.options.notEnforced ?? [] };
 	}
 
 	start(run: IAgentRun): IAgentSession {

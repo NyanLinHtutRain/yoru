@@ -103,7 +103,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - depends: 1
   - _Requirements: 02-3_
 
-- [ ] 7. Built-in safety rules and audit log
+- [x] 7. Built-in safety rules and audit log
   - Branch `feat/engine-safety-defaults`. Gets `needs-review` (permissions).
   - One `PolicyGate` that every run, push and merge goes through, with the fixed rules of OQ-25. Spec 05 later replaces the rules, not the gate.
   - Per-run permission settings are generated outside the worktree and deleted after the run. An unattended permission request is always answered, never left waiting. An adapter lists the rules its agent cannot enforce, and the user sees that list.
@@ -214,6 +214,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
   - The engine merges, not a model. It merges only if merging is on for the repo (OQ-26), every required check passed on that exact commit, and no risk rule matches. Pass the commit to `gh pr merge --match-head-commit`, so a later push cannot slip in.
   - Risk rules (OQ-25): path patterns and diff keywords for migrations, auth, money, infra and deleted data. This is a working check, not a stub: a stub that lets everything through would break D6. If the check itself fails, the result is `needs-review`.
   - `needs-review` adds the label and a comment with the reasons. No admin override, ever.
+  - `PolicyGate.merge` refuses everything since task 7; the rules go there.
   - After a merge or close, return the worktree and start waiting tasks.
   - Verify: tests for each risk area, merging off, a commit pushed after checks passed, a failed merge, and a PR merged by a person.
   - depends: 17
@@ -240,7 +241,7 @@ The spec left these open. The owner approved them with this file (D21 in `docs/D
 
 - [ ] 21. Crash and restart recovery
   - Branch `feat/engine-recovery`.
-  - On start: mark interrupted runs as stopped, end leftover agent processes (checking they are really ours, because process ids get reused), free their locks and slots, and offer resume. Nothing resumes by itself.
+  - On start: mark interrupted runs as stopped, end leftover agent processes (checking they are really ours, because process ids get reused), free their locks and slots, and offer resume. Nothing resumes by itself. Then delete the settings folders in `runs/` that a crash left behind, not earlier: an agent that still runs may need its own.
   - Tasks waiting for CI or review carry on, since no agent was running. Each pipeline step can be repeated safely.
   - Verify: tests that kill the engine at every step, restart it, and find no lost commit, second PR or second merge.
   - depends: 18
